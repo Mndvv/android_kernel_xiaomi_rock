@@ -1,0 +1,155 @@
+name: kernel
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      base_defconfig:
+        description: Base GKI defconfig
+        default: gki_defconfig
+        required: true
+      fragment:
+        description: Device config fragment
+        default: rock.fragment
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kernel-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ARCH: arm64
+  LLVM: "1"
+  LLVM_IAS: "1"
+  CROSS_COMPILE: aarch64-linux-gnu-
+  # Selects PROJECT_ROCK and the per-device include paths in the kernel Makefile.
+  BUILD_TARGET_PRODUCT: rock
+  # Mirrors KCFLAGS in build.config.common: the vendor tree needs these to
+  # compile with clang 18+ where some diagnostics became errors by default.
+  KCFLAGS: >-
+    -D__ANDROID_COMMON_KERNEL__
+    -Wno-error=bitwise-instead-of-logical
+    -Wno-error=strict-prototypes
+    -Wno-error=unused-but-set-variable
+    -Wno-error=cast-function-type-strict
+    -Wno-error=single-bit-bitfield-constant-conversion
+    -Wno-error=deprecated-non-prototype
+    -Wno-error=implicit-int
+  BASE_DEFCONFIG: ${{ github.event_name == 'workflow_dispatch' && inputs.base_defconfig || 'gki_defconfig' }}
+  FRAGMENT: ${{ github.event_name == 'workflow_dispatch' && inputs.fragment || 'rock.fragment' }}
+  DEFCONFIG: rock_gki_defconfig
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 3G
+  CCACHE_COMPILERCHECK: content
+  CCACHE_BASEDIR: ${{ github.workspace }}
+  CCACHE_SLOPPINESS: time_macros,include_file_ctime,include_file_mtime
+
+jobs:
+  build:
+    name: Build rock_gki_defconfig (arm64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            bc bison flex libssl-dev libelf-dev libncurses-dev \
+            device-tree-compiler python3 ccache cpio perl zstd \
+            clang-18 lld-18 llvm-18
+          echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
+          /usr/lib/llvm-18/bin/clang --version | head -n 1
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-${{ runner.os }}-${{ hashFiles('arch/arm64/configs/gki_defconfig', 'arch/arm64/configs/rock.fragment', 'build.config.*', 'Makefile') }}-${{ github.sha }}
+          restore-keys: |
+            ccache-${{ runner.os }}-${{ hashFiles('arch/arm64/configs/gki_defconfig', 'arch/arm64/configs/rock.fragment', 'build.config.*', 'Makefile') }}-
+            ccache-${{ runner.os }}-
+
+      - name: Merge device config fragment
+        run: |
+          # build.config.rock merges gki_defconfig + rock.fragment on the fly; do the
+          # same here so `make rock_gki_defconfig` has a config to read.
+          KCONFIG_CONFIG="arch/arm64/configs/${DEFCONFIG}" \
+            scripts/kconfig/merge_config.sh -m -r \
+              "arch/arm64/configs/${BASE_DEFCONFIG}" "arch/arm64/configs/${FRAGMENT}"
+
+      - name: Configure
+        run: |
+          make -j"$(nproc)" O=out "${DEFCONFIG}"
+          rm -f "arch/arm64/configs/${DEFCONFIG}"
+          grep -E '^CONFIG_LOCALVERSION=' out/.config || true
+
+      - name: Add swap
+        # Full-LTO link of vmlinux.o is the memory peak of this build; a small
+        # swapfile keeps it from being OOM-killed on a 16 GB runner.
+        run: |
+          sudo fallocate -l 8G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
+
+      - name: Compile
+        run: |
+          time make -j"$(nproc)" O=out \
+            CC="ccache clang" \
+            LD=ld.lld AR=llvm-ar NM=llvm-nm OBJCOPY=llvm-objcopy \
+            OBJDUMP=llvm-objdump READELF=llvm-readelf STRIP=llvm-strip \
+            HOSTCC="ccache clang" HOSTLD=ld.lld HOSTAR=llvm-ar \
+            Image.gz dtbs modules
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p artifacts
+          cp out/arch/arm64/boot/Image.gz artifacts/
+          cp out/arch/arm64/boot/dts/mediatek/rock.dtb artifacts/
+          cp out/arch/arm64/boot/dts/mediatek/mt6789.dtb artifacts/
+          cp out/System.map artifacts/
+          find out -name '*.ko' -print -exec cp {} artifacts/ \;
+          ls -lh artifacts
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-${{ github.sha }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Attach artifacts to release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: kernel-${{ github.sha }}
+          path: artifacts
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag
+          gh release upload "$TAG" artifacts/* --clobber
