@@ -153,6 +153,7 @@ jobs:
           do.cleanup=1
           do.cleanuponabort=0
           device.name1=rock
+          device.name2=stone
           supported.versions=
           supported.patchlevels=
           supported.vendorpatchlevels=
