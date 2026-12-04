@@ -7,6 +7,7 @@
 #define MTK_DRM_DRV_H
 
 #include <drm/drm_fb_helper.h>
+#include <drm/drm_gem.h>
 #include <drm/mediatek_drm.h>
 #include <linux/types.h>
 #include <linux/io.h>
@@ -209,6 +210,11 @@ struct mtk_drm_private {
 	wait_queue_head_t signal_mml_job_done_wq;
 
 	unsigned int seg_id;
+
+#ifdef CONFIG_DRM_FBDEV_EMULATION
+	struct drm_fb_helper fb_helper;
+	struct drm_gem_object *fbdev_bo;
+#endif
 };
 
 struct mtk_drm_property {
