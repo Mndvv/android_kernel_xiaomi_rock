@@ -215,14 +215,14 @@ static int ll_probe_dev(struct device *dev, void *data)
 	u32 nent, esz;
 	u64 entry_lba, first = 0, last = 0;
 	unsigned long long i;
-	int ret = -ENOENT;
+	int ret;
 
 	if (!dev->devt)
-		return -ENOENT;
+		return 0;
 
 	bdev = blkdev_get_by_dev(dev->devt, FMODE_READ | FMODE_WRITE, ll);
 	if (IS_ERR(bdev))
-		return -ENOENT;
+		return 0;
 
 	ret = ll_bio_io(bdev, 0, ll->buf, LL_GPT_PROBE_BYTES, REQ_OP_READ);
 	if (ret)
@@ -276,20 +276,21 @@ static int ll_probe_dev(struct device *dev, void *data)
 	ll->bdev = bdev;
 	ll->part_first = first;
 	ll->part_last = last;
-	return 0;
+	/* Non-zero stops class_for_each_device, which is what "found it" means. */
+	return 1;
 
 out:
 	blkdev_put(bdev, FMODE_READ | FMODE_WRITE);
-	return ret;
+	/* Keep scanning: most block devices are not the one holding expdb, and a
+	 * read error on one of them must not end the search. */
+	return 0;
 }
 
 static int ll_discover(void)
 {
-	int ret;
-
-	ret = class_for_each_device(&block_class, NULL, &ll, ll_probe_dev);
-	if (ret)
-		return ret;
+	class_for_each_device(&block_class, NULL, &ll, ll_probe_dev);
+	if (!ll.bdev)
+		return -ENOENT;
 
 	pr_info("kaiho_livelog: expdb lba %llu..%llu, log window at lba %llu\n",
 		(unsigned long long)ll.part_first,
