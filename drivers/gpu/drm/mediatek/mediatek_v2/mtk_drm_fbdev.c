@@ -344,6 +344,8 @@ static int mtk_drm_fb_add_one_connector(struct drm_device *dev,
 	drm_connector_list_iter_begin(dev, &conn_iter);
 	drm_for_each_connector_iter(connector, &conn_iter) {
 		helper_private = connector->helper_private;
+		if (!helper_private)
+			continue;
 		if (helper_private->best_encoder)
 			encoder = helper_private->best_encoder(connector);
 		else {
