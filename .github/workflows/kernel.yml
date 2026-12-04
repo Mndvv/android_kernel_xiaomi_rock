@@ -15,6 +15,13 @@ on:
         description: Device config fragment
         default: rock.fragment
         required: true
+      variant:
+        description: "debug = on-screen kernel + userspace log, release = normal"
+        type: choice
+        options:
+          - debug
+          - release
+        default: debug
 
 permissions:
   contents: read
@@ -43,6 +50,10 @@ env:
     -Wno-error=implicit-int
   BASE_DEFCONFIG: ${{ github.event_name == 'workflow_dispatch' && inputs.base_defconfig || 'gki_defconfig' }}
   FRAGMENT: ${{ github.event_name == 'workflow_dispatch' && inputs.fragment || 'rock.fragment' }}
+  DEBUG_FRAGMENT: rock-debug.fragment
+  # Manual runs default to the debug kernel (panel console on); pushes, PRs and
+  # tags build the release kernel. Override with the "variant" input.
+  VARIANT: ${{ github.event_name == 'workflow_dispatch' && inputs.variant || 'release' }}
   DEFCONFIG: rock_gki_defconfig
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_MAXSIZE: 3G
@@ -75,24 +86,34 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .ccache
-          key: ccache-${{ runner.os }}-${{ hashFiles('arch/arm64/configs/gki_defconfig', 'arch/arm64/configs/rock.fragment', 'build.config.*', 'Makefile') }}-${{ github.sha }}
+          key: ccache-${{ runner.os }}-${{ hashFiles('arch/arm64/configs/gki_defconfig', 'arch/arm64/configs/*.fragment', 'build.config.*', 'Makefile') }}-${{ github.sha }}
           restore-keys: |
-            ccache-${{ runner.os }}-${{ hashFiles('arch/arm64/configs/gki_defconfig', 'arch/arm64/configs/rock.fragment', 'build.config.*', 'Makefile') }}-
+            ccache-${{ runner.os }}-${{ hashFiles('arch/arm64/configs/gki_defconfig', 'arch/arm64/configs/*.fragment', 'build.config.*', 'Makefile') }}-
             ccache-${{ runner.os }}-
 
       - name: Merge device config fragment
         run: |
           # build.config.rock merges gki_defconfig + rock.fragment on the fly; do the
-          # same here so `make rock_gki_defconfig` has a config to read.
+          # same here so `make rock_gki_defconfig` has a config to read. The debug
+          # fragment adds fbdev/VT/fbcon so the kernel can print to the panel.
+          FRAGMENTS="arch/arm64/configs/${BASE_DEFCONFIG} arch/arm64/configs/${FRAGMENT}"
+          if [ "$VARIANT" = debug ]; then
+            FRAGMENTS="$FRAGMENTS arch/arm64/configs/${DEBUG_FRAGMENT}"
+          fi
           KCONFIG_CONFIG="arch/arm64/configs/${DEFCONFIG}" \
-            scripts/kconfig/merge_config.sh -m -r \
-              "arch/arm64/configs/${BASE_DEFCONFIG}" "arch/arm64/configs/${FRAGMENT}"
+            scripts/kconfig/merge_config.sh -m -r $FRAGMENTS
 
       - name: Configure
         run: |
           make -j"$(nproc)" O=out "${DEFCONFIG}"
           rm -f "arch/arm64/configs/${DEFCONFIG}"
           grep -E '^CONFIG_LOCALVERSION=' out/.config || true
+          echo "variant: ${VARIANT}"
+          if [ "$VARIANT" = debug ]; then
+            # Fail loudly if the debug fragment was dropped or a dependency
+            # disappeared: no console means the debug kernel is useless.
+            grep -E '^CONFIG_(VT|FB|FRAMEBUFFER_CONSOLE|DRM_FBDEV_EMULATION|VT_CONSOLE)=y' out/.config
+          fi
 
       - name: Add swap
         # Full-LTO link of vmlinux.o is the memory peak of this build; a small
@@ -170,19 +191,34 @@ jobs:
 
           # boot install
           dump_boot;
+          EOF
+          if [ "$VARIANT" = debug ]; then
+            cat >> "$AK3_DIR/anykernel.sh" <<'EOF'
+          ## Panel console: kernel printk goes to the first VT (console=tty0) and
+          ## Android's init console service writes userspace log to the same VT.
+          patch_cmdline "console=tty0" "console=tty0";
+          patch_cmdline "androidboot.console=" "androidboot.console=tty0";
+          patch_cmdline "loglevel=" "loglevel=8";
+          patch_cmdline "ignore_loglevel" "ignore_loglevel";
+          EOF
+          fi
+          cat >> "$AK3_DIR/anykernel.sh" <<'EOF'
           write_boot;
           ## end boot install
           EOF
           sed -i 's/^[[:space:]]*//' "$AK3_DIR/anykernel.sh"
+          sed -i "s/^kernel.string=.*/kernel.string=UndergroundKernel for rock (${VARIANT})/" \
+            "$AK3_DIR/anykernel.sh"
 
-          ZIP="UndergroundKernel-rock-${GITHUB_SHA:0:8}.zip"
+          ZIP="UndergroundKernel-rock-${VARIANT}-${GITHUB_SHA:0:8}.zip"
           (cd "$AK3_DIR" && zip -r9 "$GITHUB_WORKSPACE/artifacts/$ZIP" . -x '.github/*')
+          unzip -p "artifacts/$ZIP" anykernel.sh | grep -E 'device.name|patch_cmdline' || true
           unzip -l "artifacts/$ZIP" | grep -E 'anykernel.sh|Image'
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-${{ github.sha }}
+          name: kernel-${{ env.VARIANT }}-${{ github.sha }}
           path: artifacts/
           if-no-files-found: error
           retention-days: 30
@@ -198,7 +234,7 @@ jobs:
       - name: Download artifacts
         uses: actions/download-artifact@v4
         with:
-          name: kernel-${{ github.sha }}
+          name: kernel-${{ env.VARIANT }}-${{ github.sha }}
           path: artifacts
 
       - name: Create release
