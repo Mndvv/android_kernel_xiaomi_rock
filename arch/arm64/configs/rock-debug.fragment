@@ -1,0 +1,36 @@
+# Debug-only options, merged after rock.fragment when the CI variant is "debug".
+#
+# Turns the panel into a live console: the MTK DRM driver already calls
+# drm_fbdev_generic_setup(), so enabling fbdev + VT + fbcon is enough for the
+# kernel to print to the screen. The matching `console=tty0` and
+# `androidboot.console=tty0` kernel arguments are added to the boot image by
+# the AnyKernel3 zip (see .github/workflows/kernel.yml).
+CONFIG_VT=y
+CONFIG_VT_CONSOLE=y
+CONFIG_HW_CONSOLE=y
+CONFIG_DUMMY_CONSOLE=y
+CONFIG_VT_HW_CONSOLE_BINDING=y
+CONFIG_FB=y
+CONFIG_FRAMEBUFFER_CONSOLE=y
+CONFIG_FRAMEBUFFER_CONSOLE_DETECT_PRIMARY=y
+CONFIG_FRAMEBUFFER_CONSOLE_ROTATION=y
+CONFIG_DRM_FBDEV_EMULATION=y
+CONFIG_DRM_FBDEV_OVERALLOC=100
+CONFIG_FONTS=y
+CONFIG_FONT_8x16=y
+CONFIG_FONT_TER16x32=y
+
+# Printk tuning for on-screen debugging.
+CONFIG_PRINTK_TIME=y
+CONFIG_MAGIC_SYSRQ=y
+CONFIG_MAGIC_SYSRQ_DEFAULT_ENABLE=0x1
+CONFIG_MAGIC_SYSRQ_SERIAL=y
+
+# Make the debug kernel identifiable on-device (uname -a, kernel log banner).
+CONFIG_LOCALVERSION="-UndergroundKernel-debug"
+
+# Persist the kernel log to the expdb partition while running, so a hang that
+# ends in a hand reset still leaves its log on flash.
+CONFIG_KAIHO_LIVELOG=y
+CONFIG_KAIHO_LIVELOG_INTERVAL_MS=1000
+CONFIG_KAIHO_LIVELOG_SECONDS=120

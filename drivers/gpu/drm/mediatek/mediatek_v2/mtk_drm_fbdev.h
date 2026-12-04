@@ -6,24 +6,19 @@
 #ifndef MTK_DRM_FBDEV_H
 #define MTK_DRM_FBDEV_H
 
-struct tag_videolfb {
-	u64 fb_base;
-	u32 islcmfound;
-	u32 fps;
-	u32 vram;
-	char lcmname[1]; /* this is the minimum size */
-};
+struct drm_device;
+struct tag_videolfb;
 
 #ifdef CONFIG_DRM_FBDEV_EMULATION
 int mtk_fbdev_init(struct drm_device *dev);
 void mtk_fbdev_fini(struct drm_device *dev);
 #else
-int mtk_fbdev_init(struct drm_device *dev)
+static inline int mtk_fbdev_init(struct drm_device *dev)
 {
 	return 0;
 }
 
-void mtk_fbdev_fini(struct drm_device *dev)
+static inline void mtk_fbdev_fini(struct drm_device *dev)
 {
 }
 #endif /* CONFIG_DRM_FBDEV_EMULATION */
