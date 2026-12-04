@@ -67,7 +67,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             bc bison flex libssl-dev libelf-dev libncurses-dev \
             device-tree-compiler python3 ccache cpio perl zstd \
-            clang-18 lld-18 llvm-18
+            clang-18 lld-18 llvm-18 zip
           echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
           /usr/lib/llvm-18/bin/clang --version | head -n 1
 
@@ -122,6 +122,61 @@ jobs:
           cp out/System.map artifacts/
           find out -name '*.ko' -print -exec cp {} artifacts/ \;
           ls -lh artifacts
+
+      - name: Package AnyKernel3 zip
+        # Recovery-flashable zip: AnyKernel3 unpacks the boot image already on
+        # the device, swaps in the new kernel and repacks/AVB-signs it, so the
+        # ramdisk, cmdline and boot header stay untouched.
+        run: |
+          AK3_COMMIT=41f04bdb4ee30a44e429c2c1131d5e8bb32b15f1
+          AK3_DIR="$RUNNER_TEMP/AnyKernel3"
+          git init -q "$AK3_DIR"
+          git -C "$AK3_DIR" remote add origin https://github.com/osm0sis/AnyKernel3.git
+          git -C "$AK3_DIR" fetch -q --depth 1 origin "$AK3_COMMIT"
+          git -C "$AK3_DIR" checkout -q FETCH_HEAD
+          rm -rf "$AK3_DIR/.git" "$AK3_DIR/README.md"
+
+          # The boot image on this device carries an uncompressed Image, so
+          # ship Image (not Image.gz) and let AnyKernel3 keep the boot header.
+          cp out/arch/arm64/boot/Image "$AK3_DIR/Image"
+
+          cat > "$AK3_DIR/anykernel.sh" <<'EOF'
+          ### AnyKernel3 Ramdisk Mod Script
+          ## osm0sis @ xda-developers
+
+          ### AnyKernel setup
+          properties() { '
+          kernel.string=UndergroundKernel for rock
+          do.devicecheck=1
+          do.modules=0
+          do.systemless=1
+          do.cleanup=1
+          do.cleanuponabort=0
+          device.name1=rock
+          supported.versions=
+          supported.patchlevels=
+          supported.vendorpatchlevels=
+          '; } # end properties
+
+          # boot shell variables
+          BLOCK=boot;
+          IS_SLOT_DEVICE=0;
+          RAMDISK_COMPRESSION=auto;
+          PATCH_VBMETA_FLAG=auto;
+
+          # import functions/variables and setup patching (DO NOT REMOVE)
+          . tools/ak3-core.sh;
+
+          # boot install
+          dump_boot;
+          write_boot;
+          ## end boot install
+          EOF
+          sed -i 's/^[[:space:]]*//' "$AK3_DIR/anykernel.sh"
+
+          ZIP="UndergroundKernel-rock-${GITHUB_SHA:0:8}.zip"
+          (cd "$AK3_DIR" && zip -r9 "$GITHUB_WORKSPACE/artifacts/$ZIP" . -x '.github/*')
+          unzip -l "artifacts/$ZIP" | grep -E 'anykernel.sh|Image'
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
