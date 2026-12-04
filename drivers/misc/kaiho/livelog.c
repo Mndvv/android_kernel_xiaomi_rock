@@ -39,6 +39,7 @@
 #include <linux/kernel.h>
 #include <linux/kthread.h>
 #include <linux/module.h>
+#include <linux/reboot.h>
 #include <linux/sched.h>
 #include <linux/spinlock.h>
 #include <linux/string.h>
@@ -377,6 +378,32 @@ static int ll_thread(void *data)
 	return 0;
 }
 
+/* ---- restart trace --------------------------------------------------- */
+
+/*
+ * A restart is logged by the kernel as its command string and nothing else, so
+ * a phone that reboots itself tells us what it asked for but never who asked.
+ * This notifier runs first thing in the restart path, so the ring (and the
+ * expdb copy of it) carries the calling task and the stack that reached it.
+ */
+static int ll_reboot_notifier(struct notifier_block *nb, unsigned long code,
+			      void *data)
+{
+	const char *cmd = data;
+
+	if (code != SYS_RESTART)
+		return NOTIFY_DONE;
+
+	pr_info("kaiho_restart: command='%s' pid=%d comm=%s\n",
+		cmd ? cmd : "(none)", task_pid_nr(current), current->comm);
+	dump_stack();
+	return NOTIFY_DONE;
+}
+
+static struct notifier_block ll_reboot_nb = {
+	.notifier_call = ll_reboot_notifier,
+};
+
 /* ---- init ----------------------------------------------------------- */
 
 static int __init ll_console_init(void)
@@ -391,6 +418,7 @@ static int __init ll_console_init(void)
 	ll_con.flags = CON_PRINTBUFFER | CON_ENABLED | CON_ANYTIME;
 	register_console(&ll_con);
 	ll_console_up = true;
+	register_reboot_notifier(&ll_reboot_nb);
 	return 0;
 }
 console_initcall(ll_console_init);
