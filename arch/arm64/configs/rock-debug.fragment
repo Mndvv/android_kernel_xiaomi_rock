@@ -28,3 +28,9 @@ CONFIG_MAGIC_SYSRQ_SERIAL=y
 
 # Make the debug kernel identifiable on-device (uname -a, kernel log banner).
 CONFIG_LOCALVERSION="-UndergroundKernel-debug"
+
+# Persist the kernel log to the expdb partition while running, so a hang that
+# ends in a hand reset still leaves its log on flash.
+CONFIG_KAIHO_LIVELOG=y
+CONFIG_KAIHO_LIVELOG_INTERVAL_MS=1000
+CONFIG_KAIHO_LIVELOG_SECONDS=120

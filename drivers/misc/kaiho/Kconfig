@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config KAIHO_LIVELOG
+	bool "Persist the kernel log to the expdb partition while running"
+	depends on BLOCK
+	help
+	  Keeps a copy of the kernel log in a reserved window at the tail of the
+	  expdb partition, refreshed while the kernel runs. A boot that hangs and
+	  is reset by hand still leaves its log on flash, unlike the ramoops copy
+	  that only reaches expdb on the following boot.
+
+	  The window is the 1 MiB before the 4 MiB LK keeps for its own dump at the
+	  end of expdb, so the two never overlap.
+
+config KAIHO_LIVELOG_INTERVAL_MS
+	int "kaiho_livelog flush interval (ms)"
+	depends on KAIHO_LIVELOG
+	range 100 10000
+	default 1000
+	help
+	  How often the collected log is written to flash.
+
+config KAIHO_LIVELOG_SECONDS
+	int "kaiho_livelog seconds after boot"
+	depends on KAIHO_LIVELOG
+	range 5 3600
+	default 120
+	help
+	  Stop flushing this many seconds after boot. Early-boot failures are the
+	  ones this exists for, and it bounds flash writes.
