@@ -1,0 +1,10 @@
+#
+# Makefile for the Novatek NT36xxx touchscreen driver.
+#
+
+# Each configuration option enables a list of files.
+obj-m += nt36672c.o
+nt36672c-y += 	nt36xxx.o \
+		nt36xxx_fw_update.o \
+		nt36xxx_ext_proc.o \
+		nt36xxx_mp_ctrlram.o
