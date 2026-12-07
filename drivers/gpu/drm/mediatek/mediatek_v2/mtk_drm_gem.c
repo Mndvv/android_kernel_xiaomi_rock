@@ -28,8 +28,20 @@
 #include "../mml/mtk-mml-drm-adaptor.h"
 #include "../mml/mtk-mml-driver.h"
 #include <linux/of_platform.h>
+#include <drm/drm_gem_dma_helper.h>
 
 extern bool g_mml_debug;
+
+void mtk_drm_gem_free_object(struct drm_gem_object *obj);
+struct sg_table *mtk_gem_prime_get_sg_table(struct drm_gem_object *obj);
+int mtk_drm_gem_mmap_buf(struct drm_gem_object *obj, struct vm_area_struct *vma);
+
+static const struct drm_gem_object_funcs mtk_drm_gem_funcs = {
+	.free = mtk_drm_gem_free_object,
+	.vm_ops = &drm_gem_dma_vm_ops,
+	.get_sg_table = mtk_gem_prime_get_sg_table,
+	.mmap = mtk_drm_gem_mmap_buf,
+};
 
 static struct mtk_drm_gem_obj *mtk_drm_gem_init(struct drm_device *dev,
 						unsigned long size)
@@ -44,6 +56,7 @@ static struct mtk_drm_gem_obj *mtk_drm_gem_init(struct drm_device *dev,
 		return ERR_PTR(-ENOMEM);
 
 	ret = drm_gem_object_init(dev, &mtk_gem_obj->base, size);
+	mtk_gem_obj->base.funcs = &mtk_drm_gem_funcs;
 	if (ret != 0) {
 		DDPPR_ERR("failed to initialize gem object\n");
 		kfree(mtk_gem_obj);
@@ -323,7 +336,7 @@ static int mtk_drm_gem_object_mmap(struct drm_gem_object *obj,
 	 * dma_alloc_attrs() allocated a struct page table for mtk_gem, so clear
 	 * VM_PFNMAP flag that was set by drm_gem_mmap_obj()/drm_gem_mmap().
 	 */
-	vma->vm_flags &= ~VM_PFNMAP;
+	vm_flags_clear(vma, VM_PFNMAP);
 	vma->vm_pgoff = 0;
 
 	ret = dma_mmap_attrs(priv->dma_dev, vma, mtk_gem->cookie,

@@ -1541,7 +1541,7 @@ err_tcpc_reg:
 	return ret;
 }
 
-static int rt5081_i2c_remove(struct i2c_client *client)
+static void rt5081_i2c_remove(struct i2c_client *client)
 {
 	struct rt5081_chip *chip = i2c_get_clientdata(client);
 
@@ -1552,7 +1552,7 @@ static int rt5081_i2c_remove(struct i2c_client *client)
 		rt5081_regmap_deinit(chip);
 	}
 
-	return 0;
+	return;
 }
 
 #if CONFIG_PM

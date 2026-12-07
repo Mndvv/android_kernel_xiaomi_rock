@@ -240,12 +240,13 @@ static void mdw_dmabuf_unmap_dma(struct dma_buf_attachment *attach,
 	dma_unmap_sgtable(attach->dev, sgt, dir, attr);
 }
 
-static void *mdw_dmabuf_vmap(struct dma_buf *dbuf)
+static int mdw_dmabuf_vmap(struct dma_buf *dbuf, struct iosys_map *map)
 {
 	struct mdw_mem_dma *mdbuf = dbuf->priv;
 
 	mdw_mem_debug("dmabuf vmap: 0x%llx\n", (uint64_t) mdbuf->vaddr);
-	return mdbuf->vaddr;
+	iosys_map_set_vaddr(map, mdbuf->vaddr);
+	return 0;
 }
 
 static int mdw_dmabuf_invalidate(struct dma_buf *dbuf,

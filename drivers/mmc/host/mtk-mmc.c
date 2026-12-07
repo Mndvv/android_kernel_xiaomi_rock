@@ -2230,7 +2230,7 @@ int sdcard_hw_reset(struct mmc_host *mmc)
 		return ret;
 	}
 
-	ret = mmc_hw_reset(mmc);
+	ret = mmc_hw_reset(mmc->card);
 	if (ret) {
 		if (++host->power_cycle_cnt
 			> MSDC_MAX_POWER_CYCLE_FAIL_CONTINUOUS)
@@ -2594,7 +2594,6 @@ static const struct mmc_host_ops mt_msdc_ops = {
 	.card_busy = msdc_card_busy,
 	.execute_tuning = msdc_execute_tuning,
 	.prepare_hs400_tuning = msdc_prepare_hs400_tuning,
-	.hw_reset = msdc_hw_reset,
 	.card_event = msdc_ops_card_event,
 };
 

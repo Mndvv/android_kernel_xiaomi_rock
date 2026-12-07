@@ -125,7 +125,7 @@ void getMaxTaskUtil(int tasks[], int utils[])
 
 	for_each_possible_cpu(cpu) {
 
-		raw_spin_lock_irqsave(&cpu_rq(cpu)->lock, flags);
+		raw_spin_lock_irqsave(&cpu_rq(cpu)->__lock, flags);
 		utils[cpu] = 0;
 		min_utils = 0;
 		list_for_each_entry(p, &cpu_rq(cpu)->cfs_tasks, se.group_node) {
@@ -136,7 +136,7 @@ void getMaxTaskUtil(int tasks[], int utils[])
 				min_utils = task_util;
 			}
 		}
-		raw_spin_unlock_irqrestore(&cpu_rq(cpu)->lock, flags);
+		raw_spin_unlock_irqrestore(&cpu_rq(cpu)->__lock, flags);
 	}
 }
 

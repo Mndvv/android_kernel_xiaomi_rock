@@ -22,6 +22,14 @@
 #include <sched/sched.h>
 #include "sched_sys_common.h"
 
+/* 6.6 dropped the global pause_cpus()/resume_cpus() API; core pause now has
+ * to go through stop_machine(). Until that is ported the request is skipped. */
+static inline int mtk_pause_cpus(struct cpumask *cpus) { return -EOPNOTSUPP; }
+static inline int mtk_resume_cpus(struct cpumask *cpus) { return -EOPNOTSUPP; }
+#define pause_cpus(m) mtk_pause_cpus(m)
+#define resume_cpus(m) mtk_resume_cpus(m)
+
+
 DEFINE_MUTEX(sched_core_pause_mutex);
 
 /*
@@ -35,7 +43,7 @@ int sched_pause_cpu(int cpu)
 	struct cpumask cpu_inactive_mask;
 
 	mutex_lock(&sched_core_pause_mutex);
-	cpumask_complement(&cpu_inactive_mask, cpu_active_mask);
+	cpumask_andnot(&cpu_inactive_mask, cpu_possible_mask, cpu_active_mask);
 	if (cpumask_test_cpu(cpu, &cpu_inactive_mask)) {
 		pr_info("[Core Pause]Already Pause: cpu=%d, active=0x%lx, online=0x%lx\n",
 			cpu, cpu_active_mask->bits[0],

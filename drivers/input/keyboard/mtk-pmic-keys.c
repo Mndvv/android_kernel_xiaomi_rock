@@ -20,6 +20,8 @@
 #include <linux/platform_device.h>
 #include <linux/regmap.h>
 
+#define MT6358_TOP_RST_MISC		(0x08)
+#define MT6358_TOPSTATUS			(0x28)
 #define MTK_PMIC_RST_DU_MASK	GENMASK(9, 8)
 #define MTK_PMIC_PWRKEY_RST	BIT(6)
 #define MTK_PMIC_HOMEKEY_RST	BIT(5)

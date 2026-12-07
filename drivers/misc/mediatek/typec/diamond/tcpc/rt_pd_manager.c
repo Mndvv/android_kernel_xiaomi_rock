@@ -41,8 +41,8 @@ struct typec_port {
 	struct mutex			port_type_lock;
 
 	enum typec_orientation		orientation;
-	struct typec_switch		*sw;
-	struct typec_mux		*mux;
+	struct typec_switch_dev *sw;
+	struct typec_mux_dev *mux;
 
 	const struct typec_capability	*cap;
 	const struct typec_operations   *ops;

@@ -210,10 +210,13 @@ static struct attribute *fw_cfg_attrs[] = {
 	NULL,
 };
 
-static struct kobj_type fw_cfg_kobj_type = {
+static static const struct attribute_group fw_cfg_group = { .attrs = fw_cfg_attrs };
+static const struct attribute_group *fw_cfg_groups[] = { &fw_cfg_group, NULL };
+
+struct kobj_type fw_cfg_kobj_type = {
 	.release = &fw_cfg_kobj_release,
 	.sysfs_ops = &fw_cfg_ops,
-	.default_attrs = fw_cfg_attrs,
+	.default_groups = fw_cfg_groups,
 };
 
 int kbase_csf_firmware_cfg_init(struct kbase_device *kbdev)

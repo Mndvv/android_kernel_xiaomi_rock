@@ -627,7 +627,7 @@ err_out:
 	return err;
 }
 
-static int lm3601_i2c_remove(struct i2c_client *client)
+static void lm3601_i2c_remove(struct i2c_client *client)
 {
 	struct lm3601_chip_data *chip = i2c_get_clientdata(client);
 
@@ -640,7 +640,7 @@ static int lm3601_i2c_remove(struct i2c_client *client)
 
 	pr_err("Remove done.\n");
 
-	return 0;
+	return;
 }
 
 static const struct i2c_device_id lm3601_i2c_id[] = {

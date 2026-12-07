@@ -483,14 +483,14 @@ static int bq24735_charger_probe(struct i2c_client *client)
 	return 0;
 }
 
-static int bq24735_charger_remove(struct i2c_client *client)
+static void bq24735_charger_remove(struct i2c_client *client)
 {
 	struct bq24735 *charger = i2c_get_clientdata(client);
 
 	if (charger->poll_interval)
 		cancel_delayed_work_sync(&charger->poll);
 
-	return 0;
+	return;
 }
 
 static const struct i2c_device_id bq24735_charger_id[] = {

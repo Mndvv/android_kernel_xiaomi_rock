@@ -15,6 +15,10 @@ DECLARE_RESTRICTED_HOOK(android_rvh_selinux_is_initialized,
 	TP_PROTO(const struct selinux_state *state),
 	TP_ARGS(state), 1);
 
+DECLARE_HOOK(android_vh_selinux_is_initialized,
+	TP_PROTO(const struct selinux_state *state),
+	TP_ARGS(state));
+
 #endif /* _TRACE_HOOK_SELINUX_H */
 /* This part must be outside protection */
 #include <trace/define_trace.h>

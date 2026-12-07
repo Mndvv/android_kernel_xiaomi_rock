@@ -257,9 +257,15 @@ static struct attribute *mali_arb_sysfs_slice_attributes[] = {
 	NULL,
 };
 
-static struct kobj_type mali_arb_slice_ktype = {
+static static const struct attribute_group mali_arb_sysfs_slice_attributes = { .attrs = mali_arb_sysfs_slice_attributes };
+static const struct attribute_group *mali_arb_sysfs_slice_attributes[] = { &mali_arb_sysfs_slice_attributes, NULL };
+
+static const struct attribute_group mali_arb_sysfs_partition_attributes = { .attrs = mali_arb_sysfs_partition_attributes };
+static const struct attribute_group *mali_arb_sysfs_partition_attributes[] = { &mali_arb_sysfs_partition_attributes, NULL };
+
+struct kobj_type mali_arb_slice_ktype = {
 	.sysfs_ops = &mali_arb_sysfs_entry_ops,
-	.default_attrs = mali_arb_sysfs_slice_attributes,
+	.default_groups = mali_arb_sysfs_slice_attributes,
 	.release = mali_arb_sysfs_slice_entry_release,
 };
 
@@ -373,7 +379,7 @@ static struct attribute *mali_arb_sysfs_partition_attributes[] = {
 
 static struct kobj_type mali_arb_partition_ktype = {
 	.sysfs_ops = &mali_arb_sysfs_entry_ops,
-	.default_attrs = mali_arb_sysfs_partition_attributes,
+	.default_groups = mali_arb_sysfs_partition_attributes,
 	.release = mali_arb_sysfs_partition_entry_release,
 };
 

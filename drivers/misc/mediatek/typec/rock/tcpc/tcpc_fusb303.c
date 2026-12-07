@@ -246,7 +246,7 @@
 #define REVERSE_CHG_DRP					0X03
 #define REVERSE_CHG_TEST				0X04
 
-extern mtk_usb_extcon_set_role(struct mtk_extcon_info *extcon, unsigned int role);
+extern int mtk_usb_extcon_set_role(struct mtk_extcon_info *extcon, unsigned int role);
 extern struct mtk_extcon_info *extcon_usb;
 
 uint8_t     typec_cc_orientation;
@@ -679,7 +679,7 @@ bool platform_get_device_irq_state(struct fusb303_chip *chip)
 		pr_err("%s Error: Chip structure is NULL!\n", __func__);
 		return false;
 	} else {
-		if (gpio_cansleep(chip->pdata->int_gpio)) {
+		if (gpiod_cansleep(gpio_to_desc(chip->pdata->int_gpio))) {
 			rc = !gpio_get_value_cansleep(chip->pdata->int_gpio);
 		} else {
 			rc = !gpio_get_value(chip->pdata->int_gpio);
@@ -2619,7 +2619,7 @@ err1:
 	devm_kfree(cdev, chip);
 	return ret;
 }
-static int fusb303_remove(struct i2c_client *client)
+static void fusb303_remove(struct i2c_client *client)
 {
 	struct fusb303_chip *chip = i2c_get_clientdata(client);
 	struct device *cdev = &client->dev;
@@ -2646,7 +2646,7 @@ static int fusb303_remove(struct i2c_client *client)
 	devm_kfree(cdev, chip->pdata);
 	i2c_set_clientdata(client, NULL);
 	devm_kfree(cdev, chip);
-	return 0;
+	return;
 }
 static void fusb303_shutdown(struct i2c_client *client)
 {

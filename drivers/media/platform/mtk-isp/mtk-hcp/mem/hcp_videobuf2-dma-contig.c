@@ -4,6 +4,7 @@
  */
 
 #include <linux/dma-buf.h>
+#include <linux/dma-resv.h>
 #include <linux/mtk_dma_buf_66.h>
 #include <linux/module.h>
 #include <linux/refcount.h>
@@ -184,7 +185,7 @@ static int hcp_vb2_dc_mmap(void *buf_priv, struct vm_area_struct *vma)
 		return ret;
 	}
 
-	vma->vm_flags		|= VM_DONTEXPAND | VM_DONTDUMP;
+	vm_flags_set(vma, VM_DONTEXPAND | VM_DONTDUMP);
 	vma->vm_private_data	= &buf->handler;
 	vma->vm_ops		= &hcp_vb2_common_vm_ops;
 	vma->vm_ops->open(vma);
@@ -273,16 +274,16 @@ static struct sg_table *hcp_vb2_dc_dmabuf_ops_map(
 	struct dma_buf_attachment *db_attach, enum dma_data_direction dma_dir)
 {
 	struct vb2_dc_attachment *attach = db_attach->priv;
-	/* stealing dmabuf mutex to serialize map/unmap operations */
-	struct mutex *lock = &db_attach->dmabuf->lock;
+	/* stealing dmabuf reservation lock to serialize map/unmap operations */
+	struct dma_resv *lock = db_attach->dmabuf->resv;
 	struct sg_table *sgt;
 
-	mutex_lock(lock);
+	dma_resv_lock(lock, NULL);
 
 	sgt = &attach->sgt;
 	/* return previously mapped sg table */
 	if (attach->dma_dir == dma_dir) {
-		mutex_unlock(lock);
+		dma_resv_unlock(lock);
 		return sgt;
 	}
 
@@ -300,13 +301,13 @@ static struct sg_table *hcp_vb2_dc_dmabuf_ops_map(
 	if (dma_map_sgtable(db_attach->dev, sgt, dma_dir,
 			    DMA_ATTR_SKIP_CPU_SYNC)) {
 		pr_info("failed to map scatterlist\n");
-		mutex_unlock(lock);
+		dma_resv_unlock(lock);
 		return ERR_PTR(-EIO);
 	}
 
 	attach->dma_dir = dma_dir;
 
-	mutex_unlock(lock);
+	dma_resv_unlock(lock);
 
 	return sgt;
 }

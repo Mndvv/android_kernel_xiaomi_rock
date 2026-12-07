@@ -27,6 +27,7 @@
 #define CREATE_TRACE_POINTS
 #include "sugov_trace.h"
 #include <uapi/linux/sched/types.h>
+#include "../common.h"
 
 #define IOWAIT_BOOST_MIN	(SCHED_CAPACITY_SCALE / 8)
 
@@ -214,7 +215,7 @@ static unsigned int get_next_freq(struct sugov_policy *sg_policy,
  * based on the task model parameters and gives the minimal utilization
  * required to meet deadlines.
  */
-unsigned long mtk_cpu_util(int cpu, unsigned long util_cfs,
+static unsigned long sugov_mtk_cpu_util(int cpu, unsigned long util_cfs,
 				 unsigned long max, enum schedutil_type type,
 				 struct task_struct *p)
 {
@@ -334,7 +335,7 @@ static unsigned long sugov_get_util(struct sugov_cpu *sg_cpu)
 
 	spin_unlock(&per_cpu(cpufreq_idle_cpu_lock, sg_cpu->cpu));
 
-	return mtk_cpu_util(sg_cpu->cpu, util, max, FREQUENCY_UTIL, NULL);
+	return sugov_mtk_cpu_util(sg_cpu->cpu, util, max, FREQUENCY_UTIL, NULL);
 }
 
 /**

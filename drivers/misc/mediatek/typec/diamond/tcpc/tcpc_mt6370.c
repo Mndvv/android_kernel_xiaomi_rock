@@ -1489,7 +1489,7 @@ err_regmap_init:
 	return ret;
 }
 
-static int mt6370_i2c_remove(struct i2c_client *client)
+static void mt6370_i2c_remove(struct i2c_client *client)
 {
 	struct mt6370_chip *chip = i2c_get_clientdata(client);
 
@@ -1499,7 +1499,7 @@ static int mt6370_i2c_remove(struct i2c_client *client)
 		mutex_destroy(&chip->irq_lock);
 	}
 
-	return 0;
+	return;
 }
 
 #if CONFIG_PM

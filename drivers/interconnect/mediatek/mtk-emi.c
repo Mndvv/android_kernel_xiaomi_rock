@@ -320,7 +320,7 @@ static int emi_icc_probe(struct platform_device *pdev)
 	provider->data = data;
 	provider->get_bw = emi_icc_get_bw;
 
-	ret = icc_provider_add(provider);
+	ret = icc_provider_register(provider);
 	if (ret) {
 		dev_err(dev, "error adding interconnect provider\n");
 		return ret;
@@ -354,7 +354,7 @@ err:
 		icc_node_destroy(node->id);
 	}
 
-	icc_provider_del(provider);
+	icc_provider_deregister(provider);
 	return ret;
 }
 
@@ -368,7 +368,7 @@ static int emi_icc_remove(struct platform_device *pdev)
 		icc_node_destroy(n->id);
 	}
 
-	return icc_provider_del(provider);
+	return icc_provider_deregister(provider);
 }
 
 static struct platform_driver emi_icc_driver = {

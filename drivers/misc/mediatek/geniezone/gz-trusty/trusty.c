@@ -24,7 +24,12 @@
  * 3. IPC driver
  */
 
-/* #define DEBUG */
+/* /* 6.6 dropped MAX_USER_RT_PRIO. */
+#ifndef MAX_USER_RT_PRIO
+#define MAX_USER_RT_PRIO (MAX_RT_PRIO)
+#endif
+
+#define DEBUG */
 #include <asm/compiler.h>
 #include <linux/delay.h>
 #include <linux/module.h>

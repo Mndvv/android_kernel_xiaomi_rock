@@ -22,7 +22,7 @@
 
 static void vpu_iova_free(struct device *dev, struct vpu_iova *i);
 
-static int vpu_iova_cmp(void *priv, struct list_head *a, struct list_head *b)
+static int vpu_iova_cmp(void *priv, const struct list_head *a, const struct list_head *b)
 {
 	struct vpu_iova *ia, *ib;
 
@@ -302,7 +302,7 @@ vpu_map_sg_to_iova_v2(
 	vpu_mem_debug("%s: %s: len: %zx, iova: %llx\n",
 		__func__, vd->name, len, (u64)iova);
 
-	size = iommu_map_sg(domain, iova, sg, nents, prot);
+	size = iommu_map_sg(domain, iova, sg, nents, prot, GFP_KERNEL);
 
 	if (size == 0) {
 		dev_info(dev,

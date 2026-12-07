@@ -725,7 +725,7 @@ static int dummy_probe(struct i2c_client *client)
 	return 0;
 }
 
-static int dummy_remove(struct i2c_client *client)
+static void dummy_remove(struct i2c_client *client)
 {
 	struct dummy_flash *flash = i2c_get_clientdata(client);
 	unsigned int i;
@@ -739,7 +739,7 @@ static int dummy_remove(struct i2c_client *client)
 	pm_runtime_disable(&client->dev);
 
 	pm_runtime_set_suspended(&client->dev);
-	return 0;
+	return;
 }
 
 static int __maybe_unused dummy_suspend(struct device *dev)

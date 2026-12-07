@@ -41,7 +41,7 @@ int init_sched_common_sysfs(void)
 	int ret = 0;
 
 	kobj = kobject_create_and_add("sched_ctl",
-				&cpu_subsys.dev_root->kobj);
+				&bus_get_dev_root(&cpu_subsys)->kobj);
 	if (!kobj) {
 		pr_info("sched_ctl folder create failed\n");
 		return -ENOMEM;

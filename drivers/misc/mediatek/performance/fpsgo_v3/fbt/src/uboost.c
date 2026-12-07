@@ -125,12 +125,12 @@ static void do_uboost(struct work_struct *work)
 	boost->checkp_u_runtime = t_sched_runtime;
 
 	for_each_possible_cpu(cpu) {
-		raw_spin_lock_irqsave(&cpu_rq(cpu)->lock, flags);
+		raw_spin_lock_irqsave(&cpu_rq(cpu)->__lock, flags);
 		list_for_each_entry(p, &cpu_rq(cpu)->cfs_tasks, se.group_node) {
 			if (p->pid == render->tgid)
 				is_running = 1;
 		}
-		raw_spin_unlock_irqrestore(&cpu_rq(cpu)->lock, flags);
+		raw_spin_unlock_irqrestore(&cpu_rq(cpu)->__lock, flags);
 	}
 
 	runtime_lowerbound = boost->timer_period - (boost->timer_period >> 3);

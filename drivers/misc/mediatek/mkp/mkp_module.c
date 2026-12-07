@@ -23,45 +23,45 @@ static void frob_range(unsigned long base, unsigned long size,
 
 void module_enable_x(const struct module *mod, uint32_t policy)
 {
-	frob_range(mod->mem[MOD_TEXT].base, mod->mem[MOD_TEXT].size,
+	frob_range((unsigned long)mod->mem[MOD_TEXT].base, mod->mem[MOD_TEXT].size,
 		HELPER_MAPPING_X, policy);
 	if (policy == MKP_POLICY_DRV)
-		frob_range(mod->mem[MOD_INIT_TEXT].base, mod->mem[MOD_INIT_TEXT].size,
+		frob_range((unsigned long)mod->mem[MOD_INIT_TEXT].base, mod->mem[MOD_INIT_TEXT].size,
 			HELPER_MAPPING_X, policy);
 }
 
 void module_enable_ro(const struct module *mod, bool after_init, uint32_t policy)
 {
 	/* DO NOT CHANGE THE FOLLOWING ORDER */
-	frob_range(mod->mem[MOD_TEXT].base, mod->mem[MOD_TEXT].size,
+	frob_range((unsigned long)mod->mem[MOD_TEXT].base, mod->mem[MOD_TEXT].size,
 		HELPER_MAPPING_RO, policy);
-	frob_range(mod->mem[MOD_RODATA].base, mod->mem[MOD_RODATA].size,
+	frob_range((unsigned long)mod->mem[MOD_RODATA].base, mod->mem[MOD_RODATA].size,
 		HELPER_MAPPING_RO, policy);
 	if (policy == MKP_POLICY_DRV) {
-		frob_range(mod->mem[MOD_INIT_TEXT].base, mod->mem[MOD_INIT_TEXT].size,
+		frob_range((unsigned long)mod->mem[MOD_INIT_TEXT].base, mod->mem[MOD_INIT_TEXT].size,
 			HELPER_MAPPING_RO, policy);
-		frob_range(mod->mem[MOD_INIT_RODATA].base, mod->mem[MOD_INIT_RODATA].size,
+		frob_range((unsigned long)mod->mem[MOD_INIT_RODATA].base, mod->mem[MOD_INIT_RODATA].size,
 			HELPER_MAPPING_RO, policy);
 	}
 
 	if (after_init)
-		frob_range(mod->mem[MOD_RO_AFTER_INIT].base, mod->mem[MOD_RO_AFTER_INIT].size,
+		frob_range((unsigned long)mod->mem[MOD_RO_AFTER_INIT].base, mod->mem[MOD_RO_AFTER_INIT].size,
 			HELPER_MAPPING_RO, policy);
 }
 
 void module_enable_nx(const struct module *mod, uint32_t policy)
 {
-	frob_range(mod->mem[MOD_RODATA].base, mod->mem[MOD_RODATA].size,
+	frob_range((unsigned long)mod->mem[MOD_RODATA].base, mod->mem[MOD_RODATA].size,
 		HELPER_MAPPING_NX, policy);
 	/* DO NOT REMOVE THE FOLLOWING STEP */
-	frob_range(mod->mem[MOD_RO_AFTER_INIT].base, mod->mem[MOD_RO_AFTER_INIT].size,
+	frob_range((unsigned long)mod->mem[MOD_RO_AFTER_INIT].base, mod->mem[MOD_RO_AFTER_INIT].size,
 		HELPER_MAPPING_NX, policy);
-	frob_range(mod->mem[MOD_DATA].base, mod->mem[MOD_DATA].size,
+	frob_range((unsigned long)mod->mem[MOD_DATA].base, mod->mem[MOD_DATA].size,
 		HELPER_MAPPING_NX, policy);
 	if (policy == MKP_POLICY_DRV) {
-		frob_range(mod->mem[MOD_INIT_RODATA].base, mod->mem[MOD_INIT_RODATA].size,
+		frob_range((unsigned long)mod->mem[MOD_INIT_RODATA].base, mod->mem[MOD_INIT_RODATA].size,
 			HELPER_MAPPING_NX, policy);
-		frob_range(mod->mem[MOD_INIT_DATA].base, mod->mem[MOD_INIT_DATA].size,
+		frob_range((unsigned long)mod->mem[MOD_INIT_DATA].base, mod->mem[MOD_INIT_DATA].size,
 			HELPER_MAPPING_NX, policy);
 	}
 }

@@ -96,6 +96,26 @@ static u32 target_clk;
 static unsigned int g_cam_qos_platform_id;
 
 /* dts data: lx_cam_xxx = <M4U_PORT_LX_CAM_XXX> */
+
+/* dev_pm_opp_find_freq_ceil_by_volt() was removed after 5.10; walk the OPP
+ * table upwards until the voltage is reached. */
+static struct dev_pm_opp *mtk_opp_find_freq_ceil_by_volt(struct device *dev,
+							 unsigned long volt)
+{
+	struct dev_pm_opp *opp;
+	unsigned long freq = 0;
+
+	while (1) {
+		opp = dev_pm_opp_find_freq_ceil(dev, &freq);
+		if (IS_ERR(opp))
+			return opp;
+		if (dev_pm_opp_get_voltage(opp) >= volt)
+			return opp;
+		freq = dev_pm_opp_get_freq(opp) + 1;
+		dev_pm_opp_put(opp);
+	}
+}
+
 static struct m4u_port_larbX_cam m4u_port;
 
 #ifdef CAM_QOS_DBGFS
@@ -816,7 +836,7 @@ unsigned int mtk_dfs_get_cur_freq(void)
 	unsigned long freq = 0;
 	int volt = regulator_get_voltage(mmdvfsRegulator);
 	struct dev_pm_opp *opp =
-		dev_pm_opp_find_freq_ceil_by_volt(mmdvfsDev, volt);
+		mtk_opp_find_freq_ceil_by_volt(mmdvfsDev, volt);
 
 	if (IS_ERR(opp))
 		LOG_NOTICE("Error get current freq fail\n");

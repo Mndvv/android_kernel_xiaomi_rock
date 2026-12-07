@@ -46,6 +46,8 @@
 #include <mt-plat/mboot_params.h>
 #include <linux/sysfs.h>
 
+#include <linux/mm_inline.h>
+
 /* 6.6 keeps the anon name on struct anon_vma_name instead of the old
  * vma_get_anon_name() accessor. */
 static const char *aed_vma_anon_name(struct vm_area_struct *vma)
@@ -1446,7 +1448,7 @@ static void print_vma_name(unsigned char *Userthread_maps,
 		struct page *page = NULL;
 
 		pages_pinned = get_user_pages_remote(mm,
-				page_start_vaddr, 1, 0, &page, NULL, NULL);
+				page_start_vaddr, 1, 0, &page, NULL);
 		if (pages_pinned < 1)
 			return;
 

@@ -3,6 +3,7 @@
  * Copyright (c) 2021 MediaTek Inc.
  */
 
+#include <drm/drm_modeset_helper.h>
 #include <drm/drm_crtc_helper.h>
 #include <drm/drm_fb_helper.h>
 #include <drm/drm_gem.h>
@@ -15,6 +16,7 @@
 #include <drm/drm_mode_config.h>
 #include <uapi/drm/drm_fourcc.h>
 #include <drm/drm_framebuffer.h>
+#include <drm/drm_modes.h>
 
 /*
  * mtk specific framebuffer structure.
@@ -165,7 +167,7 @@ int mtk_fb_wait(struct drm_framebuffer *fb)
 		return 0;
 
 	resv = gem->dma_buf->resv;
-	ret = dma_resv_wait_timeout_rcu(resv, false, true,
+	ret = dma_resv_wait_timeout(resv, false, true,
 					MAX_SCHEDULE_TIMEOUT);
 	/* MAX_SCHEDULE_TIMEOUT on success, -ERESTARTSYS if interrupted */
 	if (ret < 0) {

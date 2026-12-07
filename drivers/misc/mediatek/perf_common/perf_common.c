@@ -202,7 +202,7 @@ static int init_perf_common_sysfs(void)
 {
 	int ret = 0;
 
-	kobj = kobject_create_and_add("perf", &cpu_subsys.dev_root->kobj);
+	kobj = kobject_create_and_add("perf", &bus_get_dev_root(&cpu_subsys)->kobj);
 	if (!kobj)
 		return -ENOMEM;
 

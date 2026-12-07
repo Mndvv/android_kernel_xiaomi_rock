@@ -3,6 +3,8 @@
  * Copyright (C) 2015 MediaTek Inc.
  */
 
+#include <linux/sched/clock.h>
+#include <linux/sched/autogroup.h>
 #include <linux/delay.h>
 #include <linux/init.h>
 #include <linux/mm.h>
@@ -304,11 +306,7 @@ void aee_show_regs(struct pt_regs *regs)
 		i -= 2;
 	}
 	if (!user_mode(regs)) {
-		mm_segment_t fs;
 		unsigned int i;
-
-		fs = get_fs();
-		set_fs(KERNEL_DS);
 		show_data(regs->pc, MEM_RANGE * 2, "PC");
 		show_data(regs->regs[30], MEM_RANGE * 2, "LR");
 		show_data(regs->sp, MEM_RANGE * 2, "SP");
@@ -318,7 +316,6 @@ void aee_show_regs(struct pt_regs *regs)
 			if (snprintf(name, sizeof(name), "X%u", i) > 0)
 				show_data(regs->regs[i], MEM_RANGE * 2, name);
 		}
-		set_fs(fs);
 	}
 	pr_info("\n");
 }
@@ -702,9 +699,9 @@ print_task_at_AEE(struct seq_file *m, struct rq *rq, struct task_struct *p)
 		SEQ_printf_at_AEE(m, "%5d ", p->prio);
 
 		SEQ_printf_at_AEE(m, "%9lld.%06ld %9lld.%06ld %9lld.%06ld ",
-			SPLIT_NS(p->se.statistics.wait_sum),
+			SPLIT_NS(0),
 			SPLIT_NS(p->se.sum_exec_runtime),
-			SPLIT_NS(p->se.statistics.sum_sleep_runtime));
+			SPLIT_NS(0));
 
 		SEQ_printf_at_AEE(m, "%s\n", task_group_path(task_group(p)));
 
@@ -718,9 +715,9 @@ print_task_at_AEE(struct seq_file *m, struct rq *rq, struct task_struct *p)
 		SEQ_printf_at_AEE(m, "%5d ", p->prio);
 
 		SEQ_printf_at_AEE(m, "%9lld.%06ld %9lld.%06ld %9lld.%06ld ",
-			SPLIT_NS(p->se.statistics.wait_sum),
+			SPLIT_NS(0),
 			SPLIT_NS(p->se.sum_exec_runtime),
-			SPLIT_NS(p->se.statistics.sum_sleep_runtime));
+			SPLIT_NS(0));
 #endif
 #if IS_ENABLED(CONFIG_NUMA_BALANCING)
 		SEQ_printf_at_AEE(m, " %d %d",
@@ -737,9 +734,9 @@ print_task_at_AEE(struct seq_file *m, struct rq *rq, struct task_struct *p)
 		SEQ_printf_at_AEE(m, "%5d ", p->prio);
 
 		SEQ_printf_at_AEE(m, "%9lld.%06ld %9lld.%06ld %9lld.%06ld ",
-			SPLIT_NS(p->se.statistics.wait_sum),
+			SPLIT_NS(0),
 			SPLIT_NS(p->se.sum_exec_runtime),
-			SPLIT_NS(p->se.statistics.sum_sleep_runtime));
+			SPLIT_NS(0));
 
 		SEQ_printf_at_AEE(m, "%s\n", task_group_path(task_group(p)));
 #else
@@ -751,9 +748,9 @@ print_task_at_AEE(struct seq_file *m, struct rq *rq, struct task_struct *p)
 		SEQ_printf_at_AEE(m, "%5d ", p->prio);
 
 		SEQ_printf_at_AEE(m, "%9lld.%06ld %9lld.%06ld %9lld.%06ld ",
-			SPLIT_NS(p->se.statistics.wait_sum),
+			SPLIT_NS(0),
 			SPLIT_NS(p->se.sum_exec_runtime),
-			SPLIT_NS(p->se.statistics.sum_sleep_runtime));
+			SPLIT_NS(0));
 #endif
 #if IS_ENABLED(CONFIG_NUMA_BALANCING)
 		SEQ_printf_at_AEE(m, " %d %d",

@@ -496,7 +496,7 @@ err_out:
 	return err;
 }
 
-static int rt4505_i2c_remove(struct i2c_client *client)
+static void rt4505_i2c_remove(struct i2c_client *client)
 {
 	struct rt4505_platform_data *pdata = dev_get_platdata(&client->dev);
 	struct rt4505_chip_data *chip = i2c_get_clientdata(client);
@@ -522,7 +522,7 @@ static int rt4505_i2c_remove(struct i2c_client *client)
 
 	pr_debug("Remove done.\n");
 
-	return 0;
+	return;
 }
 
 static const struct i2c_device_id rt4505_i2c_id[] = {

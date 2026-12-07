@@ -172,6 +172,8 @@ void mt6338_InitSetting(struct mt6338_pmic_info *mpi)
 
 static const unsigned short mt6338_slave_addr = MT6338_PMIC_SLAVEID;
 
+static struct i2c_driver mt6338_pmic_driver;
+
 static int mt6338_pmic_probe(struct i2c_client *client)
 {
 	const struct i2c_device_id *id =

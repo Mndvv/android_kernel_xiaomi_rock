@@ -80,19 +80,12 @@ static struct ctl_table tcp_pacing_table[] = {
 	},
 	{}
 };
-static struct ctl_table tcp_pacing_sysctl_root[] = {
-	{
-		.procname	= "net",
-		.mode		= 0555,
-		.child		= tcp_pacing_table,
-	},
-	{}
-};
+static const char tcp_pacing_path[] = "net/ccmni";
 
 static struct ctl_table_header *sysctl_header;
 static int register_tcp_pacing_sysctl(void)
 {
-	sysctl_header = register_sysctl_table(tcp_pacing_sysctl_root);
+	sysctl_header = register_sysctl(tcp_pacing_path, tcp_pacing_table);
 	if (sysctl_header == NULL) {
 		pr_info("CCCI:CCMNI:register tcp_pacing failed\n");
 		return -1;
@@ -1169,12 +1162,12 @@ static inline int ccmni_inst_init(int md_id, struct ccmni_instance *ccmni,
 		//ccmni->timer->function = ccmni_napi_poll_timeout;
 		//ccmni->timer->data = (unsigned long)ccmni;
 		timer_setup(ccmni->timer, ccmni_napi_poll_timeout, 0);
-		netif_napi_add(dev, ccmni->napi, ccmni_napi_poll,
+		netif_napi_add_weight(dev, ccmni->napi, ccmni_napi_poll,
 			ctlb->ccci_ops->napi_poll_weigh);
 	}
 #ifdef ENABLE_WQ_GRO
 	if (dev)
-		netif_napi_add(dev, ccmni->napi, ccmni_napi_poll,
+		netif_napi_add_weight(dev, ccmni->napi, ccmni_napi_poll,
 			ctlb->ccci_ops->napi_poll_weigh);
 #endif
 
@@ -1853,7 +1846,7 @@ static void ccmni_dump(int md_id, int ccmni_idx, unsigned int flag)
 		qdisc = dev_queue->qdisc;
 		ack_qdisc = ack_queue->qdisc;
 		/* stats.rx_dropped is dropped in ccmni,
-		 * dev->rx_dropped is dropped in net device layer
+		 * dev->stats.rx_dropped is dropped in net device layer
 		 */
 		/* stats.tx_packets is count by ccmni, bstats.
 		 * packets is count by qdisc in net device layer
@@ -1873,7 +1866,7 @@ static void ccmni_dump(int md_id, int ccmni_idx, unsigned int flag)
 			      dev->stats.tx_dropped, qdisc->qstats.drops,
 				  ack_qdisc->qstats.drops,
 			      dev->stats.rx_dropped,
-				  atomic_long_read(&dev->rx_dropped),
+				  dev->stats.rx_dropped,
 			      ccmni->tx_busy_cnt[0], ccmni->tx_busy_cnt[1],
 			      dev->state, dev->flags, dev_queue->state,
 				  ack_queue->state);
@@ -1889,7 +1882,7 @@ static void ccmni_dump(int md_id, int ccmni_idx, unsigned int flag)
 			      dev->qdisc->q.qlen, dev->stats.tx_dropped,
 				  dev->qdisc->qstats.drops,
 			      dev->stats.rx_dropped,
-				  atomic_long_read(&dev->rx_dropped),
+				  dev->stats.rx_dropped,
 				  ccmni->tx_busy_cnt[0],
 			      ccmni->tx_busy_cnt[1], dev->state, dev->flags,
 				  dev_queue->state);

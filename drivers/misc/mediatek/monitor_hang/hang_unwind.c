@@ -3,6 +3,9 @@
  * Copyright (C) 2021 MediaTek Inc.
  */
 #ifdef __aarch64__
+#ifndef ptrauth_strip_insn_pac
+#define ptrauth_strip_insn_pac(x) (x)
+#endif
 #include <asm/pointer_auth.h>
 #endif
 #include <asm/stacktrace.h>
@@ -14,7 +17,6 @@ unsigned int hang_kernel_trace(struct task_struct *tsk,
 					unsigned long *store, unsigned int size)
 {
 	struct stackframe frame;
-	struct stack_info info;
 	unsigned long fp;
 	unsigned int store_len = 1;
 
@@ -30,7 +32,7 @@ unsigned int hang_kernel_trace(struct task_struct *tsk,
 	}
 	*store = frame.pc;
 	while(store_len < size) {
-		if (!on_task_stack(tsk, fp, &info) || !IS_ALIGNED(fp, 8))
+		if (!on_task_stack(tsk, fp, 16) || !IS_ALIGNED(fp, 8))
 			break;
 		frame.fp = READ_ONCE_NOCHECK(*(unsigned long *)(fp));
 		frame.pc = READ_ONCE_NOCHECK(*(unsigned long *)(fp + 8));

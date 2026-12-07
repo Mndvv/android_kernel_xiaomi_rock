@@ -278,8 +278,10 @@ static const struct drm_plane_funcs mtk_plane_funcs = {
 };
 
 static int mtk_plane_atomic_check(struct drm_plane *plane,
-				  struct drm_plane_state *state)
+				  struct drm_atomic_state *atomic_state)
 {
+	struct drm_plane_state *state =
+		drm_atomic_get_new_plane_state(atomic_state, plane);
 	struct drm_framebuffer *fb = state->fb;
 	struct drm_crtc_state *crtc_state;
 	struct mtk_drm_private *private = plane->dev->dev_private;
@@ -296,7 +298,7 @@ static int mtk_plane_atomic_check(struct drm_plane *plane,
 	if (!state->crtc)
 		return 0;
 
-	crtc_state = drm_atomic_get_crtc_state(state->state, state->crtc);
+	crtc_state = drm_atomic_get_new_crtc_state(atomic_state, state->crtc);
 	if (IS_ERR(crtc_state))
 		return PTR_ERR(crtc_state);
 
@@ -387,13 +389,14 @@ void mtk_plane_get_comp_state(struct drm_plane *plane,
 #endif
 
 static void mtk_plane_atomic_update(struct drm_plane *plane,
-				    struct drm_plane_state *old_state)
+				    struct drm_atomic_state *atomic_state)
 {
+	struct drm_plane_state *old_state __maybe_unused =
+		drm_atomic_get_old_plane_state(atomic_state, plane);
 	struct mtk_plane_state *state = to_mtk_plane_state(plane->state);
 	struct drm_crtc *crtc = plane->state->crtc;
 	struct mtk_crtc_state *crtc_state;
 	struct drm_framebuffer *fb = plane->state->fb;
-	struct drm_format_name_buf format_name;
 	int src_w, src_h, dst_x, dst_y, dst_w, dst_h, i;
 	struct mtk_drm_crtc *mtk_crtc;
 	unsigned int plane_index = to_crtc_plane_index(plane->index);
@@ -482,7 +485,7 @@ static void mtk_plane_atomic_update(struct drm_plane *plane,
 
 	DDPINFO("%s:%d en%d,pitch%d,fmt:%s\n",
 		__func__, __LINE__, (unsigned int)state->pending.enable,
-		state->pending.pitch, drm_get_format_name(state->pending.format, &format_name));
+		state->pending.pitch, mtk_get_format_name(state->pending.format));
 	DDPINFO("addr:0x%llx,x%d,y%d,width%d,height%d\n",
 		state->pending.addr, state->pending.dst_x,
 		state->pending.dst_y, state->pending.width,
@@ -520,8 +523,10 @@ static void mtk_plane_atomic_update(struct drm_plane *plane,
 }
 
 static void mtk_plane_atomic_disable(struct drm_plane *plane,
-				     struct drm_plane_state *old_state)
+				     struct drm_atomic_state *atomic_state)
 {
+	struct drm_plane_state *old_state __maybe_unused =
+		drm_atomic_get_old_plane_state(atomic_state, plane);
 	struct mtk_plane_state *state = to_mtk_plane_state(plane->state);
 
 	state->pending.enable = false;

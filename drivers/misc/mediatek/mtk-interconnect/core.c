@@ -798,12 +798,12 @@ void mtk_icc_node_del(struct icc_node *node)
 EXPORT_SYMBOL_GPL(mtk_icc_node_del);
 
 /**
- * icc_provider_add() - add a new interconnect provider
+ * icc_provider_register() - add a new interconnect provider
  * @provider: the interconnect provider that will be added into topology
  *
  * Return: 0 on success, or an error code otherwise
  */
-int mtk_icc_provider_add(struct icc_provider *provider)
+int mtk_icc_provider_register(struct icc_provider *provider)
 {
 	if (WARN_ON(!provider->set))
 		return -EINVAL;
@@ -824,12 +824,12 @@ int mtk_icc_provider_add(struct icc_provider *provider)
 EXPORT_SYMBOL_GPL(mtk_icc_provider_add);
 
 /**
- * icc_provider_del() - delete previously added interconnect provider
+ * icc_provider_deregister() - delete previously added interconnect provider
  * @provider: the interconnect provider that will be removed from topology
  *
  * Return: 0 on success, or an error code otherwise
  */
-int mtk_icc_provider_del(struct icc_provider *provider)
+int mtk_icc_provider_deregister(struct icc_provider *provider)
 {
 	mutex_lock(&icc_lock);
 	if (provider->users) {

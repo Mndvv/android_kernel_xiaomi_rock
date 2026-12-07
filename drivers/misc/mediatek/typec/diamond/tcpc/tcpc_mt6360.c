@@ -2505,7 +2505,7 @@ err_regmap_init:
 	return ret;
 }
 
-static int mt6360_i2c_remove(struct i2c_client *client)
+static void mt6360_i2c_remove(struct i2c_client *client)
 {
 	struct mt6360_chip *chip = i2c_get_clientdata(client);
 
@@ -2529,7 +2529,7 @@ static int mt6360_i2c_remove(struct i2c_client *client)
 #endif /* CONFIG_WD_SBU_POLLING */
 	}
 
-	return 0;
+	return;
 }
 
 #if CONFIG_PM

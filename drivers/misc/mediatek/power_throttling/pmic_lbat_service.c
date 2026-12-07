@@ -259,12 +259,6 @@ static int hv_list_cmp_c(void *priv, const struct list_head *a,
 	return hv_list_cmp(priv, (struct list_head *)a, (struct list_head *)b);
 }
 
-static int lv_list_cmp_c(void *priv, const struct list_head *a,
-			const struct list_head *b)
-{
-	return lv_list_cmp(priv, (struct list_head *)a, (struct list_head *)b);
-}
-
 static int lv_list_cmp(void *priv, struct list_head *a, struct list_head *b)
 {
 	struct lbat_thd_t *thd_a, *thd_b;
@@ -273,6 +267,12 @@ static int lv_list_cmp(void *priv, struct list_head *a, struct list_head *b)
 	thd_b = list_entry(b, struct lbat_thd_t, list);
 
 	return thd_b->thd_volt - thd_a->thd_volt;
+}
+
+static int lv_list_cmp_c(void *priv, const struct list_head *a,
+			const struct list_head *b)
+{
+	return lv_list_cmp(priv, (struct list_head *)a, (struct list_head *)b);
 }
 
 static void modify_lbat_list(enum lbat_thd_type type, struct lbat_thd_t *thd)

@@ -360,7 +360,7 @@ err_cleanup:
 	return ret;
 }
 
-static int vl53l0_remove(struct i2c_client *client)
+static void vl53l0_remove(struct i2c_client *client)
 {
 	struct v4l2_subdev *sd = i2c_get_clientdata(client);
 	struct vl53l0_device *vl53l0 = sd_to_vl53l0_ois(sd);
@@ -373,7 +373,7 @@ static int vl53l0_remove(struct i2c_client *client)
 		vl53l0_power_off(vl53l0);
 	pm_runtime_set_suspended(&client->dev);
 
-	return 0;
+	return;
 }
 
 static int __maybe_unused vl53l0_ois_suspend(struct device *dev)

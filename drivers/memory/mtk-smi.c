@@ -884,3 +884,59 @@ void mtk_smi_larb_put(struct device *larbdev)
 	pm_runtime_put_sync(larbdev);
 }
 EXPORT_SYMBOL_GPL(mtk_smi_larb_put);
+
+/* The 5.10 vendor SMI driver tracked every init-time power-on and dropped the
+ * runtime PM reference here. 6.6 keeps SMI power on until the display driver
+ * suspends, so this has nothing left to undo. */
+void mtk_smi_init_power_off(void)
+{
+}
+EXPORT_SYMBOL_GPL(mtk_smi_init_power_off);
+
+/* Vendor bandwidth knobs: the 6.6 SMI port keeps the upstream bandwidth
+ * accounting, so these are accepted and ignored. */
+void mtk_smi_common_bw_set(struct device *dev, const u32 port, const u32 val)
+{
+}
+EXPORT_SYMBOL_GPL(mtk_smi_common_bw_set);
+
+void mtk_smi_larb_bw_set(struct device *dev, const u32 port, const u32 val)
+{
+}
+EXPORT_SYMBOL_GPL(mtk_smi_larb_bw_set);
+
+s32 mtk_smi_dbg_cg_status(void)
+{
+	return 0;
+}
+EXPORT_SYMBOL_GPL(mtk_smi_dbg_cg_status);
+
+/*
+ * The 5.10 vendor SMI driver exported a notifier chain for power-domain
+ * transitions and a last-power-domain dump. Neither bookkeeping exists in the
+ * 6.6 driver, so keep the symbols the debugfs code links against as no-ops.
+ */
+int mtk_smi_driver_register_notifier(struct notifier_block *nb)
+{
+	return 0;
+}
+EXPORT_SYMBOL_GPL(mtk_smi_driver_register_notifier);
+
+void mtk_smi_dump_last_pd(const char *user)
+{
+}
+EXPORT_SYMBOL_GPL(mtk_smi_dump_last_pd);
+
+/* 5.10 tracked per-common/larb reference counts for debugfs; the 6.6 driver
+ * has no such bookkeeping, so report "not tracked". */
+int mtk_smi_check_comm_ref_cnt(int id)
+{
+	return -EOPNOTSUPP;
+}
+EXPORT_SYMBOL_GPL(mtk_smi_check_comm_ref_cnt);
+
+int mtk_smi_check_larb_ref_cnt(int id)
+{
+	return -EOPNOTSUPP;
+}
+EXPORT_SYMBOL_GPL(mtk_smi_check_larb_ref_cnt);

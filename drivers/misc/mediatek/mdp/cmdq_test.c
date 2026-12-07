@@ -3706,7 +3706,7 @@ static bool _append_op_read_mem_to_reg(struct cmdqRecStruct *handle,
 {
 	u32 slot_idx = 0;
 
-	slot_idx = (get_random_int() % data->slot_count) +
+	slot_idx = (get_random_u32()) % data->slot_count) +
 		data->slot_reserve_count;
 	cmdq_op_read_mem_to_reg(handle, data->slot, slot_idx,
 		data->dummy_reg_pa);
@@ -3722,7 +3722,7 @@ static bool _append_op_read_reg_to_mem(struct cmdqRecStruct *handle,
 	if (data->thread->multi_task)
 		return true;
 
-	slot_idx = (get_random_int() % data->slot_count) +
+	slot_idx = (get_random_u32()) % data->slot_count) +
 		data->slot_reserve_count;
 	cmdq_op_read_reg_to_mem(handle, data->slot, slot_idx,
 		data->dummy_reg_pa);
@@ -3733,11 +3733,11 @@ static bool _append_op_read_reg_to_mem(struct cmdqRecStruct *handle,
 static bool _append_op_write_reg(struct cmdqRecStruct *handle,
 	struct random_data *data, u32 limit_size)
 {
-	u32 random_value = get_random_int();
-	bool use_mask = get_random_int() % 10;
+	u32 random_value = get_random_u32());
+	bool use_mask = get_random_u32()) % 10;
 
 	if (use_mask) {
-		data->mask = get_random_int();
+		data->mask = get_random_u32());
 		random_value = (data->last_write & ~data->mask) |
 			(random_value & data->mask);
 	} else {
@@ -3769,9 +3769,9 @@ static bool _append_op_wait(struct cmdqRecStruct *handle,
 		!_is_boundary_offset(handle->pkt->cmd_buf_size))
 		return true;
 
-	token = tokens[get_random_int() % 2];
+	token = tokens[get_random_u32()) % 2];
 	data->wait_count++;
-	if (get_random_int() % 8)
+	if (get_random_u32()) % 8)
 		cmdq_op_wait_no_clear(handle, token);
 	else
 		cmdq_op_wait(handle, token);
@@ -3799,9 +3799,9 @@ static bool _append_op_poll(struct cmdqRecStruct *handle,
 
 	data->poll_count++;
 	if (data->thread->policy.poll_policy == CMDQ_TESTCASE_POLL_PASS)
-		poll_bit = 1 << (get_random_int() % 28);
+		poll_bit = 1 << (get_random_u32()) % 28);
 	else
-		poll_bit = 1 << (get_random_int() % 32);
+		poll_bit = 1 << (get_random_u32()) % 32);
 	cmdq_op_write_reg(handle, dummy_poll_pa, 0, poll_bit);
 	size_before = handle->pkt->cmd_buf_size;
 	cmdq_op_poll(handle, dummy_poll_pa, poll_bit, poll_bit);
@@ -3845,11 +3845,11 @@ bool _append_op_while(struct cmdqRecStruct *handle,
 		return true;
 
 	/* condition value accept max 16 bit value */
-	condition_limit = get_random_int() % (0xFFFF - data->expect_result);
-	pre_op_count = get_random_int() % remain_op_count + 1;
+	condition_limit = get_random_u32()) % (0xFFFF - data->expect_result);
+	pre_op_count = get_random_u32()) % remain_op_count + 1;
 	post_op_count = remain_op_count > pre_op_count ?
-		get_random_int() % (remain_op_count - pre_op_count) : 0;
-	branch_op = get_random_int() % (u32)CMDQ_TESTCASE_BRANCH_MAX;
+		get_random_u32()) % (remain_op_count - pre_op_count) : 0;
+	branch_op = get_random_u32()) % (u32)CMDQ_TESTCASE_BRANCH_MAX;
 
 	if (limit_size > 0xFFFF || pre_op_count > 0xFFFF ||
 		post_op_count > 0xFFFF) {
@@ -3985,16 +3985,16 @@ static bool _append_op_if(struct cmdqRecStruct *handle,
 		ramain_op_count -= reserve_op_count;
 
 		/* condition value accept max 16 bit value */
-		condition_limit = get_random_int() % (0xFFFF - current_result -
+		condition_limit = get_random_u32()) % (0xFFFF - current_result -
 			data->expect_result);
-		condition_op = get_random_int() % (u32)CMDQ_CONDITION_MAX;
+		condition_op = get_random_u32()) % (u32)CMDQ_CONDITION_MAX;
 
 		if (op_if_counter == 0) {
 			cmdq_op_if(handle, data->var_result, condition_op,
 				condition_limit);
 			branch_op = BRANCH_MAX;
 		} else {
-			branch_op = get_random_int() % (u32)BRANCH_MAX;
+			branch_op = get_random_u32()) % (u32)BRANCH_MAX;
 
 			switch (branch_op) {
 			case BRANCH_ELSEIF:
@@ -4014,7 +4014,7 @@ static bool _append_op_if(struct cmdqRecStruct *handle,
 		if (terminate)
 			break;
 
-		logic_op_count = get_random_int() % ramain_op_count + 1;
+		logic_op_count = get_random_u32()) % ramain_op_count + 1;
 		for (i = 0; i < logic_op_count; i++)
 			cmdq_op_add(handle, &data->var_result,
 				data->var_result, 1);
@@ -4082,11 +4082,11 @@ static bool _append_op_condition(struct cmdqRecStruct *handle,
 		return true;
 
 	/* make op count 4~N */
-	limit_op_count = get_random_int() % (limit_size /
+	limit_op_count = get_random_u32()) % (limit_size /
 		CMDQ_INST_SIZE - min_op_count);
 	limit_op_count += min_op_count;
 
-	if (!op_funcs[get_random_int() % ARRAY_SIZE(op_funcs)](handle, data,
+	if (!op_funcs[get_random_u32()) % ARRAY_SIZE(op_funcs)](handle, data,
 		limit_op_count * CMDQ_INST_SIZE, &op_result))
 		return false;
 	data->expect_result += op_result;
@@ -4122,7 +4122,7 @@ static bool _append_random_instructions(struct cmdqRecStruct *handle,
 		if (limit_size - handle->pkt->cmd_buf_size <=
 			CMDQ_INST_SIZE * min_condition_op_count)
 			total_func--;
-		op_idx = get_random_int() % total_func;
+		op_idx = get_random_u32()) % total_func;
 		if (!op_funcs[op_idx](handle, random_context,
 			limit_size - handle->pkt->cmd_buf_size))
 			return false;
@@ -4314,7 +4314,7 @@ void _testcase_on_exec_suspend(struct cmdqRecStruct *task, s32 thread)
 		CMDQ_SYNC_TOKEN_USER_1
 	};
 
-	cmdqCoreSetEvent(tokens[get_random_int() % ARRAY_SIZE(tokens)]);
+	cmdqCoreSetEvent(tokens[get_random_u32()) % ARRAY_SIZE(tokens)]);
 }
 
 #define MAX_RELEASE_QUEUE 4
@@ -4348,7 +4348,7 @@ static s32 _testcase_gen_task_thread_each(void *data, u32 task_count,
 	s32 status = 0;
 
 #ifdef CMDQ_SECURE_PATH_SUPPORT
-	bool is_secure = (get_random_int() % 20) == 0;
+	bool is_secure = (get_random_u32()) % 20) == 0;
 #endif
 
 	random_context = kzalloc(sizeof(*random_context), GFP_KERNEL);
@@ -4362,7 +4362,7 @@ static s32 _testcase_gen_task_thread_each(void *data, u32 task_count,
 	random_context->slot_expect_values = kcalloc(total_slot,
 		sizeof(*random_context->slot_expect_values), GFP_KERNEL);
 	random_context->scenario =
-		stress_scene[get_random_int() % ARRAY_SIZE(stress_scene)];
+		stress_scene[get_random_u32()) % ARRAY_SIZE(stress_scene)];
 
 	if (cmdq_get_func()->isDynamic(random_context->scenario)) {
 		curr_eng = stress_engines;
@@ -4407,15 +4407,15 @@ static s32 _testcase_gen_task_thread_each(void *data, u32 task_count,
 	case CMDQ_TESTCASE_WAITOP_RANDOM:
 	case CMDQ_TESTCASE_WAITOP_RANDOM_NOTIMEOUT:
 		/* give 1/10 chance the task has wait instructions */
-		random_context->may_wait = get_random_int() % 10;
+		random_context->may_wait = get_random_u32()) % 10;
 		break;
 	default:
-		random_context->may_wait = get_random_int() % 10;
+		random_context->may_wait = get_random_u32()) % 10;
 		break;
 	}
 
-	for (i = 0; i < (get_random_int() % max_buffer_count) + 1; i++) {
-		u32 seed = get_random_int() % ARRAY_SIZE(inst_count_pattern);
+	for (i = 0; i < (get_random_u32()) % max_buffer_count) + 1; i++) {
+		u32 seed = get_random_u32()) % ARRAY_SIZE(inst_count_pattern);
 
 		random_context->inst_count += inst_count_pattern[seed];
 	}
@@ -4430,12 +4430,12 @@ static s32 _testcase_gen_task_thread_each(void *data, u32 task_count,
 #endif
 
 	/* set engine flag and priority */
-	handle->pkt->priority = get_random_int() % 16;
+	handle->pkt->priority = get_random_u32()) % 16;
 	if (thread_data->policy.engines_policy ==
 		CMDQ_TESTCASE_ENGINE_RANDOM) {
 		u64 rand_eng = 0;
 
-		engine_sel = get_random_int() %
+		engine_sel = get_random_u32()) %
 			((1 << engine_cnt) - 1);
 		for (i = 0; i < engine_cnt; i++) {
 			if (((1 << i) & engine_sel) != 0)
@@ -4492,7 +4492,7 @@ static s32 _testcase_gen_task_thread_each(void *data, u32 task_count,
 			cmdqCoreSetEvent(CMDQ_SYNC_TOKEN_USER_0);
 	}
 
-	if (get_random_int() % 2) {
+	if (get_random_u32()) % 2) {
 		status = cmdq_op_finalize_command(handle, false);
 		if (status < 0) {
 			CMDQ_ERR("Fail to finalize round:%u status:%d\n",
@@ -4544,10 +4544,10 @@ static s32 _testcase_gen_task_thread_each(void *data, u32 task_count,
 			random_context->handle->engineFlag);
 	}
 
-	queue_work(release_queues[get_random_int() % MAX_RELEASE_QUEUE],
+	queue_work(release_queues[get_random_u32()) % MAX_RELEASE_QUEUE],
 		&random_context->release_work);
 
-	msleep_interruptible(get_random_int() %
+	msleep_interruptible(get_random_u32()) %
 		(u32)thread_data->policy.loop_policy + 1);
 
 	return 0;
@@ -4581,7 +4581,7 @@ static int _testcase_gen_task_thread(void *data)
 			__func__, (u32)CMDQ_REG_GET32(dummy_reg_va));
 
 	if (thread_data->policy.engines_policy == CMDQ_TESTCASE_ENGINE_SAME)
-		engine_sel = get_random_int() %
+		engine_sel = get_random_u32()) %
 		((1 << ARRAY_SIZE(stress_engines)) - 1);
 	else
 		engine_sel = 0;
@@ -4678,15 +4678,15 @@ static int _testcase_trigger_event_thread(void *data)
 	CMDQ_LOG("%s\n", __func__);
 
 	if (!trigger_interval)
-		trigger_interval = get_random_int() %
+		trigger_interval = get_random_u32()) %
 		(u32)CMDQ_TESTCASE_TRIGGER_SLOW;
 	if (trigger_interval <= 1)
 		trigger_interval = 2;
 
 	/* randomly clear/set event */
 	while (!atomic_read(&thread_data->stop)) {
-		event_idx = get_random_int() % ARRAY_SIZE(tokens);
-		if (get_random_int() % 2)
+		event_idx = get_random_u32()) % ARRAY_SIZE(tokens);
+		if (get_random_u32()) % 2)
 			cmdqCoreSetEvent(tokens[event_idx]);
 		else
 			cmdqCoreClearEvent(tokens[event_idx]);
@@ -4697,7 +4697,7 @@ static int _testcase_trigger_event_thread(void *data)
 		if (poll_bit_counter > CMDQ_TEST_POLL_BIT)
 			poll_bit_counter = 0xf;
 
-		msleep_interruptible(get_random_int() % trigger_interval + 1);
+		msleep_interruptible(get_random_u32()) % trigger_interval + 1);
 	}
 
 	CMDQ_LOG("%s END\n", __func__);
@@ -5693,7 +5693,7 @@ static void testcase_general_handling(s32 testID)
 		testcase_end_behavior(false, 0);
 		for (i = 0; i < 500; i++)
 			testcase_end_behavior(false,
-				get_random_int() % 50 + 1);
+				get_random_u32()) % 50 + 1);
 		break;
 	case 152:
 		testcase_end_addr_conflict();

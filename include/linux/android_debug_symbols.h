@@ -22,6 +22,13 @@ enum android_debug_symbol {
 	ADS_TOTAL_CMA, /* for debugging total cma pages */
 	ADS_SLAB_CACHES, /* for debugging slab */
 	ADS_SLAB_MUTEX, /* for debugging slab */
+	ADS_LINUX_BANNER,
+	ADS_NR_SWAP_PAGES,
+	ADS_MIN_LOW_PFN,
+	ADS_MAX_PFN,
+	ADS_MMAP_MIN_ADDR,
+	ADS_STACK_GUARD_GAP,
+
 #ifndef __GENKSYMS__
 	ADS_START_RO_AFTER_INIT,
 	ADS_END_RO_AFTER_INIT,

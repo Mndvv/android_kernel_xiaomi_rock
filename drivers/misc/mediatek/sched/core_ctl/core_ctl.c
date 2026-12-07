@@ -951,9 +951,12 @@ static const struct sysfs_ops sysfs_ops = {
 	.store  = store,
 };
 
-static struct kobj_type ktype_core_ctl = {
+static static const struct attribute_group default_group = { .attrs = default_attrs };
+static const struct attribute_group *default_groups[] = { &default_group, NULL };
+
+struct kobj_type ktype_core_ctl = {
 	.sysfs_ops      = &sysfs_ops,
-	.default_attrs  = default_attrs,
+	.default_groups = default_groups,
 };
 
 static unsigned int thermal_heaviest_thres = 512;

@@ -2,6 +2,7 @@
 /*
  * Copyright (C) 2015 MediaTek Inc.
  */
+#include <linux/gpio/consumer.h>
 #include <linux/kernel.h>
 #include <linux/delay.h>
 #include <linux/gpio.h>
@@ -312,7 +313,7 @@ static void swtp_init_delayed_work(struct work_struct *work)
 			swtp_data[md_id].gpiopin[i] =
 				of_get_named_gpio(node, "deb-gpios", 0);
 #endif
-			gpio_set_debounce(swtp_data[md_id].gpiopin[i],
+			gpiod_set_debounce(gpio_to_desc(swtp_data[md_id].gpiopin[i]),
 				swtp_data[md_id].setdebounce[i]);
 			swtp_data[md_id].eint_type[i] = ints1[1];
 			swtp_data[md_id].irq[i] = irq_of_parse_and_map(node, 0);

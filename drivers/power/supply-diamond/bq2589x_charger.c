@@ -2074,7 +2074,7 @@ static int bq2589x_charger_probe(struct i2c_client *client)
 	return 0;
 }
 
-static int bq2589x_charger_remove(struct i2c_client *client)
+static void bq2589x_charger_remove(struct i2c_client *client)
 {
 	struct bq2589x *bq = i2c_get_clientdata(client);
 /*L19A HQHW-1748 modify shutdown leakage by miaozhichao at 2022/6/8 start*/
@@ -2083,7 +2083,7 @@ static int bq2589x_charger_remove(struct i2c_client *client)
 /*L19A HQHW-1748 modify shutdown leakage by miaozhichao at 2022/6/8 end*/
 	sysfs_remove_group(&bq->dev->kobj, &bq2589x_attr_group);
 
-	return 0;
+	return;
 }
 
 static void bq2589x_charger_shutdown(struct i2c_client *client)

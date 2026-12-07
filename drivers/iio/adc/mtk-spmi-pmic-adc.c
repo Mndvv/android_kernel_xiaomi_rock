@@ -404,7 +404,6 @@ static int pmic_adc_of_xlate(struct iio_dev *indio_dev,
 
 static const struct iio_info pmic_adc_info = {
 	.read_raw = &pmic_adc_read_raw,
-	.of_xlate = &pmic_adc_of_xlate,
 };
 
 static int auxadc_get_uisoc(void)

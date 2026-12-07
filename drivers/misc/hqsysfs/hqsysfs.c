@@ -150,9 +150,12 @@ static const struct sysfs_ops huaqin_sysfs_ops = {
 };
 
 /* huaqin type */
-static struct kobj_type huaqin_ktype = {
+static static const struct attribute_group huaqin_group = { .attrs = huaqin_attrs };
+static const struct attribute_group *huaqin_groups[] = { &huaqin_group, NULL };
+
+struct kobj_type huaqin_ktype = {
 	.sysfs_ops = &huaqin_sysfs_ops,
-	.default_attrs = huaqin_attrs
+	.default_groups = huaqin_groups
 };
 
 /* huaqin device class */

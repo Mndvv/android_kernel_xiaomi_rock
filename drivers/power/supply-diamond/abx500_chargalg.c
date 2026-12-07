@@ -1878,7 +1878,7 @@ static const struct sysfs_ops abx500_chargalg_sysfs_ops = {
 
 static struct kobj_type abx500_chargalg_ktype = {
 	.sysfs_ops = &abx500_chargalg_sysfs_ops,
-	.default_attrs = abx500_chargalg_chg,
+	.default_groups = abx500_chargalg_chg,
 };
 
 /**

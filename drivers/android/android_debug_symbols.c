@@ -38,6 +38,8 @@ struct ads_entry {
  * Add all required core kernel symbols and their addresses into ads_entries[] array,
  * so that vendor modules can query and to find address of non-exported symbol.
  */
+extern const char linux_banner[];
+
 static const struct ads_entry ads_entries[ADS_END] = {
 	ADS_ENTRY(ADS_PER_CPU_START, __per_cpu_start),
 	ADS_ENTRY(ADS_PER_CPU_END, __per_cpu_end),
@@ -55,6 +57,10 @@ static const struct ads_entry ads_entries[ADS_END] = {
 	ADS_ENTRY(ADS_SLAB_MUTEX, &slab_mutex),
 	ADS_ENTRY(ADS_START_RO_AFTER_INIT, __start_ro_after_init),
 	ADS_ENTRY(ADS_END_RO_AFTER_INIT, __end_ro_after_init),
+	ADS_ENTRY(ADS_LINUX_BANNER, linux_banner),
+	ADS_ENTRY(ADS_NR_SWAP_PAGES, &nr_swap_pages),
+	ADS_ENTRY(ADS_MIN_LOW_PFN, &min_low_pfn),
+	ADS_ENTRY(ADS_MAX_PFN, &max_pfn),
 };
 
 /*

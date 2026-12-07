@@ -246,7 +246,7 @@ static int test_cc_patch(struct wusb3801_chip *chip)
 /*L19AT code for HQ-248674 by zhaohan at 2022/11/14 start*/
 //static int first_check_flag;
 /*L19AT code for HQ-248674 by zhaohan at 2022/11/14 end*/
-extern mtk_usb_extcon_set_role(struct mtk_extcon_info *extcon, unsigned int role);
+extern int mtk_usb_extcon_set_role(struct mtk_extcon_info *extcon, unsigned int role);
 extern struct mtk_extcon_info *extcon_usb;
 static void wusb3801_irq_work_handler(struct kthread_work *work)
 {
@@ -1061,7 +1061,7 @@ err_tcpc_reg:
 	return ret;
 }
 
-static int wusb3801_i2c_remove(struct i2c_client *client)
+static void wusb3801_i2c_remove(struct i2c_client *client)
 {
 	struct wusb3801_chip *chip = i2c_get_clientdata(client);
 
@@ -1074,7 +1074,7 @@ static int wusb3801_i2c_remove(struct i2c_client *client)
 		device_remove_file(&client->dev, &dev_attr_wusb3801_regdump);
 	}
 
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_PM

@@ -2509,9 +2509,12 @@ static struct attribute *ab8500_fg_attrs[] = {
 	NULL,
 };
 
-static struct kobj_type ab8500_fg_ktype = {
+static static const struct attribute_group ab8500_fg_group = { .attrs = ab8500_fg_attrs };
+static const struct attribute_group *ab8500_fg_groups[] = { &ab8500_fg_group, NULL };
+
+struct kobj_type ab8500_fg_ktype = {
 	.sysfs_ops = &ab8500_fg_sysfs_ops,
-	.default_attrs = ab8500_fg_attrs,
+	.default_groups = ab8500_fg_groups,
 };
 
 /**

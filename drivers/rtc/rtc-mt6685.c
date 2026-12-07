@@ -1133,7 +1133,7 @@ static int mtk_rtc_set_spare(struct device *dev)
 		.priv = dev,
 	};
 
-	ret = rtc_nvmem_register(rtc->rtc_dev, &nvmem_cfg);
+	ret = devm_rtc_nvmem_register(rtc->rtc_dev, &nvmem_cfg);
 	if (ret)
 		dev_err(rtc->rtc_dev->dev.parent, "nvmem register failed\n");
 
@@ -1247,7 +1247,7 @@ static int mtk_rtc_probe(struct platform_device *pdev)
 	if (mtk_rtc_set_spare(&pdev->dev))
 		dev_err(&pdev->dev, "spare is not supported\n");
 
-	ret = rtc_register_device(rtc->rtc_dev);
+	ret = devm_rtc_register_device(rtc->rtc_dev);
 	if (ret) {
 		dev_err(&pdev->dev, "register rtc device failed\n");
 	};

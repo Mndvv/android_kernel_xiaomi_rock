@@ -209,7 +209,7 @@ static int _scsi_execute(struct scsi_device *sdev, const unsigned char *cmd,
 	};
 	int ret;
 	blk_opf_t opf = data_direction == DMA_TO_DEVICE ?
-		REQ_OP_SCSI_OUT : REQ_OP_SCSI_IN;
+		REQ_OP_DRV_OUT : REQ_OP_DRV_IN;
 
 	(void)flags;
 	ret = scsi_execute_cmd(sdev, cmd, opf, buffer, bufflen,

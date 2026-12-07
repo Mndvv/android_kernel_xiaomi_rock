@@ -916,7 +916,7 @@ static long get_dma_heap_buffer_total(struct dma_heap *heap)
 	dump_info.heap = heap;
 	dump_info.ret = 0; /* used to record total size */
 
-	get_each_dmabuf(dma_heap_total_cb, (void *)&dump_info);
+	dma_buf_get_each(dma_heap_total_cb, (void *)&dump_info);
 
 	return dump_info.ret;
 }
@@ -1089,7 +1089,7 @@ struct dump_fd_data *dmabuf_rbtree_add_all(struct dma_heap *heap,
 	fddata->dmabuf_root = RB_ROOT;
 	spin_lock_init(&fddata->splock);
 
-	get_each_dmabuf(dmabuf_rbtree_dbg_add_cb, fddata);
+	dma_buf_get_each(dmabuf_rbtree_dbg_add_cb, fddata);
 	if (pid > 0) {
 		dmabuf_rbtree_add_all_pid(fddata, heap, s, pid);
 		return fddata;

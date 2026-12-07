@@ -27,7 +27,7 @@
 /* struct typec_mux_switch */
 struct typec_mux_switch {
 	struct device *dev;
-	struct typec_switch *sw;
+	struct typec_switch_dev *sw;
 	struct typec_mux_dev *mux;
 	int orientation;
 	struct typec_mux_state state;
@@ -37,7 +37,7 @@ struct typec_mux_switch {
 /* struct mtk_typec_switch */
 struct mtk_typec_switch {
 	struct device *dev;
-	struct typec_switch *sw;
+	struct typec_switch_dev *sw;
 	struct list_head list;
 };
 
@@ -181,11 +181,11 @@ static const struct proc_ops proc_mux_fops = {
 };
 
 /* SWITCH */
-struct typec_switch *mtk_typec_switch_register(struct device *dev,
+struct typec_switch_dev *mtk_typec_switch_register(struct device *dev,
 			const struct typec_switch_desc *desc)
 {
 	struct mtk_typec_switch *typec_sw;
-	struct typec_switch *sw;
+	struct typec_switch_dev *sw;
 
 	mutex_lock(&switch_lock);
 	list_for_each_entry(typec_sw, &switch_list, list) {
@@ -215,7 +215,7 @@ out:
 }
 EXPORT_SYMBOL_GPL(mtk_typec_switch_register);
 
-void mtk_typec_switch_unregister(struct typec_switch *sw)
+void mtk_typec_switch_unregister(struct typec_switch_dev *sw)
 {
 	struct mtk_typec_switch *typec_sw;
 
@@ -232,7 +232,7 @@ void mtk_typec_switch_unregister(struct typec_switch *sw)
 }
 EXPORT_SYMBOL_GPL(mtk_typec_switch_unregister);
 
-static int mtk_typec_switch_set(struct typec_switch *sw,
+static int mtk_typec_switch_set(struct typec_switch_dev *sw,
 			      enum typec_orientation orientation)
 {
 	struct typec_mux_switch *mux_sw = typec_switch_get_drvdata(sw);

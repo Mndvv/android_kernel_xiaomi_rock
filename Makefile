@@ -1066,6 +1066,8 @@ KBUILD_CFLAGS += -DPROJECT_$(KRN_PROJECT)
 # =============PROJECT==================================
 
 include $(addprefix $(srctree)/, $(include-y))
+KBUILD_CFLAGS += -Wno-implicit-fallthrough
+KBUILD_CFLAGS += -Wno-strict-prototypes
 
 # scripts/Makefile.gcc-plugins is intentionally included last.
 # Do not add $(call cc-option,...) below this line. When you build the kernel

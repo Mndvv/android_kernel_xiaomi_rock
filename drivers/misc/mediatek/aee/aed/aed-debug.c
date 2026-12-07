@@ -249,13 +249,12 @@ void handler_post(struct kprobe *p, struct pt_regs *regs, unsigned long flags)
 	}
 }
 
-static int handler_fault(struct kprobe *p, struct pt_regs *regs, int trapnr);
+__maybe_unused static int handler_fault(struct kprobe *p, struct pt_regs *regs, int trapnr);
 
 static struct kprobe kp_kpd_irq_handler = {
 	.symbol_name = "kpd_irq_handler",
 	.pre_handler = handler_pre,
 	.post_handler = handler_post,
-	.fault_handler = handler_fault,
 };
 
 /*

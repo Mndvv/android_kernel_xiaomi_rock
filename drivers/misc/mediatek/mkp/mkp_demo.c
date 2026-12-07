@@ -129,7 +129,7 @@ static void probe_android_vh_set_memory_rw(void *ignore, unsigned long addr,
 	int ret;
 	int region;
 
-	if (((unsigned long)THIS_MODULE->init_layout.base) == addr) {
+	if (((unsigned long)THIS_MODULE->mem[MOD_INIT_TEXT].base) == addr) {
 		return;
 	}
 	region = is_module_or_bpf_addr((void *)addr);
@@ -155,7 +155,7 @@ static void probe_android_vh_set_memory_nx(void *ignore, unsigned long addr,
 	uint32_t policy;
 	unsigned long flags;
 
-	if (((unsigned long)THIS_MODULE->init_layout.base) == addr) {
+	if (((unsigned long)THIS_MODULE->mem[MOD_INIT_TEXT].base) == addr) {
 		return;
 	}
 	region = is_module_or_bpf_addr((void *)addr);

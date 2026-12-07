@@ -181,9 +181,12 @@ static const struct sysfs_ops hq_misc_sysfs_ops = {
 };
 
 /* hq_misc type */
-static struct kobj_type hq_misc_ktype = {
+static static const struct attribute_group hq_misc_group = { .attrs = hq_misc_attrs };
+static const struct attribute_group *hq_misc_groups[] = { &hq_misc_group, NULL };
+
+struct kobj_type hq_misc_ktype = {
 	.sysfs_ops = &hq_misc_sysfs_ops,
-	.default_attrs = hq_misc_attrs
+	.default_groups = hq_misc_groups
 };
 
 

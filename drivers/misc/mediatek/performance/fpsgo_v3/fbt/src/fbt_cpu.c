@@ -1798,18 +1798,18 @@ static int fbt_query_rq(int tgid, struct list_head *proc_list)
 		return 0;
 
 	for_each_possible_cpu(cpu) {
-		raw_spin_lock_irqsave(&cpu_rq(cpu)->lock, flags);
+		raw_spin_lock_irqsave(&cpu_rq(cpu)->__lock, flags);
 		list_for_each_entry(p, &cpu_rq(cpu)->cfs_tasks, se.group_node) {
 			rq_pid[rq_idx] = p->pid;
 			rq_idx++;
 
 			if (rq_idx >= MAX_RQ_COUNT) {
 				fpsgo_systrace_c_fbt(tgid, 0, rq_idx, "rq_shrink");
-				raw_spin_unlock_irqrestore(&cpu_rq(cpu)->lock, flags);
+				raw_spin_unlock_irqrestore(&cpu_rq(cpu)->__lock, flags);
 				goto NEXT;
 			}
 		}
-		raw_spin_unlock_irqrestore(&cpu_rq(cpu)->lock, flags);
+		raw_spin_unlock_irqrestore(&cpu_rq(cpu)->__lock, flags);
 	}
 
 NEXT:

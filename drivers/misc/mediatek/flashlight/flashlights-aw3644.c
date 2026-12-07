@@ -876,7 +876,7 @@ err_out:
 	return err;
 }
 
-static int aw3644_i2c_remove(struct i2c_client *client)
+static void aw3644_i2c_remove(struct i2c_client *client)
 {
 	struct aw3644_chip_data *chip = i2c_get_clientdata(client);
 
@@ -895,7 +895,7 @@ static int aw3644_i2c_remove(struct i2c_client *client)
 
 	pr_info("Remove done.\n");
 
-	return 0;
+	return;
 }
 
 static const struct i2c_device_id aw3644_i2c_id[] = {

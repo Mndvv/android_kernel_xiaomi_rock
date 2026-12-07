@@ -6432,8 +6432,10 @@ unsigned int mtk_drm_dump_wk_lock(
 }
 
 void mtk_drm_crtc_atomic_resume(struct drm_crtc *crtc,
-				struct drm_crtc_state *old_crtc_state)
+				struct drm_atomic_state *atomic_state)
 {
+	struct drm_crtc_state *old_crtc_state __maybe_unused =
+		drm_atomic_get_old_crtc_state(atomic_state, crtc);
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 	int index = drm_crtc_index(crtc);
 	struct mtk_drm_private *priv = crtc->dev->dev_private;
@@ -7972,8 +7974,10 @@ static void update_frame_weight(struct drm_crtc *crtc,
 }
 
 static void mtk_drm_crtc_atomic_begin(struct drm_crtc *crtc,
-				      struct drm_crtc_state *old_crtc_state)
+				      struct drm_atomic_state *atomic_state)
 {
+	struct drm_crtc_state *old_crtc_state __maybe_unused =
+		drm_atomic_get_old_crtc_state(atomic_state, crtc);
 	struct mtk_crtc_state *state = to_mtk_crtc_state(crtc->state);
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 	int index = drm_crtc_index(crtc);
@@ -9197,8 +9201,10 @@ static void sf_cmdq_cb(struct cmdq_cb_data data)
 #endif
 
 static void mtk_drm_crtc_atomic_flush(struct drm_crtc *crtc,
-				      struct drm_crtc_state *old_crtc_state)
+				      struct drm_atomic_state *atomic_state)
 {
+	struct drm_crtc_state *old_crtc_state __maybe_unused =
+		drm_atomic_get_old_crtc_state(atomic_state, crtc);
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 	struct mtk_drm_private *priv = crtc->dev->dev_private;
 	unsigned int index = drm_crtc_index(crtc);
@@ -9545,7 +9551,6 @@ static const struct drm_crtc_funcs mtk_crtc_funcs = {
 	.atomic_destroy_state = mtk_drm_crtc_destroy_state,
 	.atomic_set_property = mtk_drm_crtc_set_property,
 	.atomic_get_property = mtk_drm_crtc_get_property,
-	.gamma_set = drm_atomic_helper_legacy_gamma_set,
 	.enable_vblank = mtk_drm_crtc_enable_vblank,
 	.disable_vblank = mtk_drm_crtc_disable_vblank,
 	.get_vblank_timestamp = mtk_crtc_get_vblank_timestamp,

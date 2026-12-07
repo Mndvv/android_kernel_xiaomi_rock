@@ -1078,7 +1078,7 @@ static int bq24257_probe(struct i2c_client *client)
 	return 0;
 }
 
-static int bq24257_remove(struct i2c_client *client)
+static void bq24257_remove(struct i2c_client *client)
 {
 	struct bq24257_device *bq = i2c_get_clientdata(client);
 
@@ -1087,7 +1087,7 @@ static int bq24257_remove(struct i2c_client *client)
 
 	bq24257_field_write(bq, F_RESET, 1); /* reset to defaults */
 
-	return 0;
+	return;
 }
 
 #ifdef CONFIG_PM_SLEEP

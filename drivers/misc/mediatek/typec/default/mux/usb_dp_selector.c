@@ -19,7 +19,7 @@
 
 struct usb_dp_selector {
 	struct device *dev;
-	struct typec_switch *sw;
+	struct typec_switch_dev *sw;
 	struct mutex lock;
 	void __iomem *selector_reg_address;
 };
@@ -40,7 +40,7 @@ static inline void uds_clrbits(void __iomem *base, u32 bits)
 	writel((tmp & ~(bits)), addr);
 }
 
-static int usb_dp_selector_switch_set(struct typec_switch *sw,
+static int usb_dp_selector_switch_set(struct typec_switch_dev *sw,
 			      enum typec_orientation orientation)
 {
 	struct usb_dp_selector *uds = typec_switch_get_drvdata(sw);

@@ -5,6 +5,28 @@
 #ifndef _SCHED_COMMON_H
 #define _SCHED_COMMON_H
 
+/* per-entity util_est lives in kernel/sched/sched.h before 6.6 */
+#ifndef _KERNEL_SCHED_SCHED_H
+struct util_est {
+	unsigned int enqueued;
+	unsigned int ewma;
+};
+#endif
+
+/*
+ * 6.6 keeps this enum in kernel/sched/sched.h under the name cpu_util_type.
+ * Vendor callers still say schedutil_type, so alias it when that header is in
+ * scope and only define a local copy when it is not.
+ */
+#ifdef _KERNEL_SCHED_SCHED_H
+#define schedutil_type	cpu_util_type
+#else
+enum schedutil_type {
+	FREQUENCY_UTIL,
+	ENERGY_UTIL,
+};
+#endif
+
 #if IS_ENABLED(CONFIG_NONLINEAR_FREQ_CTL)
 extern void mtk_map_util_freq(void *data, unsigned long util, unsigned long freq,
 			struct cpumask *cpumask, unsigned long *next_freq);

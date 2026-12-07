@@ -1703,7 +1703,7 @@ err_regmap_init:
 	return ret;
 }
 
-static int rt1711_i2c_remove(struct i2c_client *client)
+static void rt1711_i2c_remove(struct i2c_client *client)
 {
 	struct rt1711_chip *chip = i2c_get_clientdata(client);
 
@@ -1713,7 +1713,7 @@ static int rt1711_i2c_remove(struct i2c_client *client)
 		mutex_destroy(&chip->irq_lock);
 	}
 
-	return 0;
+	return;
 }
 
 #if CONFIG_PM

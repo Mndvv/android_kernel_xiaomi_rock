@@ -2,6 +2,7 @@
 /*
  * Copyright (c) 2019 MediaTek Inc.
  */
+#include <linux/arch_topology.h>
 #include <linux/module.h>
 #include <sched/sched.h>
 #include "common.h"
@@ -363,7 +364,7 @@ void mtk_tick_entry(void *data, struct rq *rq)
 	max_capacity = arch_scale_cpu_capacity(this_cpu);
 	capacity = freq_thermal * max_capacity;
 	capacity /= em_perf_state_from_pd(pd)[pd->nr_perf_states-1].frequency;
-	arch_set_thermal_pressure(to_cpumask(pd->cpus), max_capacity - capacity);
+	topology_update_thermal_pressure(to_cpumask(pd->cpus), max_capacity - capacity);
 
 	trace_sched_frequency_limits(this_cpu, freq_thermal);
 }

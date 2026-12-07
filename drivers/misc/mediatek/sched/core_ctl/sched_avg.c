@@ -461,7 +461,7 @@ static void over_thresh_chg_notify(void)
 			continue;
 		}
 
-		raw_spin_lock_irqsave(&cpu_rq(cpu)->lock, flags);
+		raw_spin_lock_irqsave(&cpu_rq(cpu)->__lock, flags);
 		spin_lock(&per_cpu(nr_over_thres_lock, cpu));
 
 		/* update threshold */
@@ -486,7 +486,7 @@ static void over_thresh_chg_notify(void)
 		/* pick next cpu if not online */
 		if (!cpu_online(cpu)) {
 			spin_unlock(&per_cpu(nr_over_thres_lock, cpu));
-			raw_spin_unlock_irqrestore(&cpu_rq(cpu)->lock, flags);
+			raw_spin_unlock_irqrestore(&cpu_rq(cpu)->__lock, flags);
 			continue;
 		}
 
@@ -518,7 +518,7 @@ static void over_thresh_chg_notify(void)
 		cpu_over_thres->dn_last_update_time = curr_time;
 		cpu_over_thres->nr_running_diff = 0;
 		spin_unlock(&per_cpu(nr_over_thres_lock, cpu));
-		raw_spin_unlock_irqrestore(&cpu_rq(cpu)->lock, flags);
+		raw_spin_unlock_irqrestore(&cpu_rq(cpu)->__lock, flags);
 	}
 }
 
@@ -598,14 +598,14 @@ void sched_update_nr_over_thres_prod(struct task_struct *p, int cpu, int over_th
 }
 
 #if IS_ENABLED(CONFIG_FAIR_GROUP_SCHED)
-static inline struct task_struct *task_of(struct sched_entity *se)
+static inline struct task_struct *mtk_task_of(struct sched_entity *se)
 {
 	SCHED_WARN_ON(!entity_is_task(se));
 	return container_of(se, struct task_struct, se);
 }
 #else /* !CONFIG_FAIR_GROUP_SCHED */
 
-static inline struct task_struct *task_of(struct sched_entity *se)
+static inline struct task_struct *mtk_task_of(struct sched_entity *se)
 {
 	return container_of(se, struct task_struct, se);
 }
@@ -628,7 +628,7 @@ void inc_nr_over_thres_running_by_se(void *data, struct sched_entity *se, int fl
 
 	if (se->avg.last_update_time && !(flags & SKIP_AGE_LOAD)) {
 		if (entity_is_task(se) && se->on_rq) {
-			p = task_of(se);
+			p = mtk_task_of(se);
 			sched_update_nr_over_thres_prod(p, cpu_of(task_rq(p)), 1);
 		}
 	}
@@ -640,7 +640,7 @@ void dec_nr_over_thres_running_by_se(void *data, struct sched_entity *se, int fl
 
 	if (se->avg.last_update_time && !(flags & SKIP_AGE_LOAD)) {
 		if (entity_is_task(se) && se->on_rq) {
-			p = task_of(se);
+			p = mtk_task_of(se);
 			sched_update_nr_over_thres_prod(p, cpu_of(task_rq(p)), -1);
 		}
 	}
@@ -870,7 +870,7 @@ static int init_attribs(void)
 	int ret = 0;
 	struct kobject *kobj = NULL;
 
-	kobj = kobject_create_and_add("sched-avg", &cpu_subsys.dev_root->kobj);
+	kobj = kobject_create_and_add("sched-avg", &bus_get_dev_root(&cpu_subsys)->kobj);
 
 	if (kobj) {
 		ret = sysfs_create_group(kobj, &sched_avg_attr_group);

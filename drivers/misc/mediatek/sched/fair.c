@@ -2,6 +2,7 @@
 /*
  * Copyright (c) 2021 MediaTek Inc.
  */
+#include <linux/cpuidle.h>
 #include <linux/module.h>
 #include <linux/sched.h>
 #include <trace/hooks/sched.h>
@@ -21,13 +22,13 @@ MODULE_LICENSE("GPL");
 
 #ifdef CONFIG_SMP
 #ifdef CONFIG_FAIR_GROUP_SCHED
-static inline struct task_struct *task_of(struct sched_entity *se)
+static inline struct task_struct *mtk_task_of(struct sched_entity *se)
 {
 	SCHED_WARN_ON(!entity_is_task(se));
 	return container_of(se, struct task_struct, se);
 }
 #else
-static inline struct task_struct *task_of(struct sched_entity *se)
+static inline struct task_struct *mtk_task_of(struct sched_entity *se)
 {
 	return container_of(se, struct task_struct, se);
 }
@@ -723,15 +724,15 @@ int migrate_running_task(int this_cpu, struct task_struct *p, struct rq *target,
 	int active_balance = false;
 	unsigned long flags;
 
-	raw_spin_lock_irqsave(&target->lock, flags);
+	raw_spin_lock_irqsave(&target->__lock, flags);
 	if (!target->active_balance &&
-		(task_rq(p) == target) && p->state != TASK_DEAD) {
+		(task_rq(p) == target) && p->__state != TASK_DEAD) {
 		target->active_balance = 1;
 		target->push_cpu = this_cpu;
 		active_balance = true;
 		get_task_struct(p);
 	}
-	raw_spin_unlock_irqrestore(&target->lock, flags);
+	raw_spin_unlock_irqrestore(&target->__lock, flags);
 	if (active_balance) {
 		trace_sched_force_migrate(p, this_cpu, reason);
 		stop_one_cpu_nowait(cpu_of(target),

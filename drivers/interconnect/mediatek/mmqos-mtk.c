@@ -5,7 +5,7 @@
  */
 #include <dt-bindings/interconnect/mtk,mmqos.h>
 #include <linux/clk.h>
-//#include <linux/interconnect-provider.h>
+#include <linux/interconnect-provider.h>
 #include <linux/interconnect.h>
 #include <linux/kthread.h>
 #include <linux/module.h>
@@ -508,7 +508,7 @@ int mtk_mmqos_probe(struct platform_device *pdev)
 		larb_pdev = of_find_device_by_node(np);
 		if (!larb_pdev) {
 			larb_pdev = of_platform_device_create(
-				np, NULL, platform_bus_type.dev_root);
+				np, NULL, bus_get_dev_root(&platform_bus_type));
 			if (!larb_pdev || !larb_pdev->dev.driver) {
 				of_node_put(np);
 				return -EPROBE_DEFER;
@@ -525,7 +525,7 @@ int mtk_mmqos_probe(struct platform_device *pdev)
 	mmqos->prov.aggregate = mtk_mmqos_aggregate;
 	mmqos->prov.xlate = mtk_mmqos_xlate;
 	mmqos->prov.dev = &pdev->dev;
-	ret = mtk_icc_provider_add(&mmqos->prov);
+	ret = icc_provider_register(&mmqos->prov);
 	if (ret) {
 		dev_notice(&pdev->dev, "mtk_icc_provider_add failed:%d\n", ret);
 		return ret;
@@ -752,7 +752,7 @@ err:
 		mtk_icc_node_del(node);
 		mtk_icc_node_destroy(node->id);
 	}
-	mtk_icc_provider_del(&mmqos->prov);
+	icc_provider_deregister(&mmqos->prov);
 	return ret;
 }
 EXPORT_SYMBOL_GPL(mtk_mmqos_probe);
@@ -766,7 +766,7 @@ int mtk_mmqos_remove(struct platform_device *pdev)
 		mtk_icc_node_del(node);
 		mtk_icc_node_destroy(node->id);
 	}
-	mtk_icc_provider_del(&mmqos->prov);
+	icc_provider_deregister(&mmqos->prov);
 	unregister_mmdvfs_notifier(&mmqos->nb);
 	//destroy_workqueue(mmqos->wq);
 	mtk_mmqos_unregister_hrt_sysfs(&pdev->dev);

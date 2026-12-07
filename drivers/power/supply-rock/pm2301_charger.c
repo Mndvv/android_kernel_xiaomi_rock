@@ -1183,7 +1183,7 @@ free_device_info:
 	return ret;
 }
 
-static int pm2xxx_wall_charger_remove(struct i2c_client *i2c_client)
+static void pm2xxx_wall_charger_remove(struct i2c_client *i2c_client)
 {
 	struct pm2xxx_charger *pm2 = i2c_get_clientdata(i2c_client);
 
@@ -1213,7 +1213,7 @@ static int pm2xxx_wall_charger_remove(struct i2c_client *i2c_client)
 
 	kfree(pm2);
 
-	return 0;
+	return;
 }
 
 static const struct i2c_device_id pm2xxx_id[] = {
