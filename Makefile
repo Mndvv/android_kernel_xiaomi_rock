@@ -1055,14 +1055,14 @@ include-$(CONFIG_GCC_PLUGINS)	+= scripts/Makefile.gcc-plugins
 KBUILD_CFLAGS += -Wno-error=format -Wno-error=format-extra-args -Wno-error=format-security
 
 # =============PROJECT==================================
+ifneq ($(strip $(BUILD_TARGET_PRODUCT)), )
 KRN_PROJECT = $(shell echo $(BUILD_TARGET_PRODUCT) | tr a-z A-Z)
-
-ifneq ($(strip $(KRN_PROJECT)), )
-KBUILD_CFLAGS += -DPROJECT_$(KRN_PROJECT)
 else
-KBUILD_CFLAGS += -DPROJECT_DEFAULT
-export BUILD_TARGET_PRODUCT=default
+BUILD_TARGET_PRODUCT = rock
+KRN_PROJECT = ROCK
 endif
+export BUILD_TARGET_PRODUCT
+KBUILD_CFLAGS += -DPROJECT_$(KRN_PROJECT)
 # =============PROJECT==================================
 
 include $(addprefix $(srctree)/, $(include-y))

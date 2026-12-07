@@ -240,7 +240,7 @@ void dump_wdk_bind_info(void)
 			snprintf(wk_tsk_buf, sizeof(wk_tsk_buf),
 				"[wdk]CPU %d, %d, %lld, %d, %ld, %lld\n",
 				i, wk_tsk_bind[i], wk_tsk_bind_time[i],
-				wk_tsk[i]->on_rq, wk_tsk[i]->state,
+				wk_tsk[i]->on_rq, wk_tsk[i]->__state,
 				wk_tsk_kick_time[i]);
 #if IS_ENABLED(CONFIG_MTK_AEE_IPANIC)
 			aee_sram_fiq_log(wk_tsk_buf);

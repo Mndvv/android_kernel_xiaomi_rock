@@ -409,8 +409,7 @@ static const struct proc_ops ldo_camera_proc_fops = {
 };
 
 
-static int wl2866_probe(struct i2c_client *client,
-			 const struct i2c_device_id *id)
+static int wl2866_probe(struct i2c_client *client)
 {
 	struct i2c_adapter *adapter = client->adapter;
 	int i = 0, value = 0, ret = 0;

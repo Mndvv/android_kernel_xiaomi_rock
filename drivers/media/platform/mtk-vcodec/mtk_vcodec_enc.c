@@ -6,6 +6,7 @@
 */
 
 #include <media/v4l2-event.h>
+#include <linux/mtk_dma_buf_66.h>
 #include <media/v4l2-mem2mem.h>
 #include <media/videobuf2-dma-contig.h>
 #include <soc/mediatek/smi.h>
@@ -1683,7 +1684,7 @@ static int vidioc_venc_qbuf(struct file *file, void *priv,
 			dma_buf_put(mtkbuf->frm_buf.metabuffer_dma);
 			return -EINVAL;
 		}
-		meta_va = dma_buf_vmap(mtkbuf->frm_buf.metabuffer_dma);
+		meta_va = mtk_dma_buf_vmap(mtkbuf->frm_buf.metabuffer_dma);
 
 		mtk_v4l2_debug(2, "V4L2_BUF_FLAG_HAS_META  buf->reserved:%d dma_buf=%p, DMA=%lx",
 			buf->reserved, mtkbuf->frm_buf.metabuffer_dma,
@@ -1770,7 +1771,7 @@ static int vidioc_venc_qbuf(struct file *file, void *priv,
 				}
 			}
 		}
-		dma_buf_vunmap(mtkbuf->frm_buf.metabuffer_dma, meta_va);
+		mtk_dma_buf_vunmap(mtkbuf->frm_buf.metabuffer_dma, meta_va);
 		dma_buf_unmap_attachment(meta_buf_att, meta_sgt, DMA_TO_DEVICE);
 		dma_buf_detach(mtkbuf->frm_buf.metabuffer_dma, meta_buf_att);
 	}

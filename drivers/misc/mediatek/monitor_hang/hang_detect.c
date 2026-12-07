@@ -618,7 +618,7 @@ void store_task_info(struct task_struct *p)
 	unsigned int state;
 	char stat_nam[] = TASK_STATE_TO_CHAR_STR;
 
-	state = p->state ? __ffs(p->state) + 1 : 0;
+	state = p->__state ? __ffs(p->__state) + 1 : 0;
 
 	log_hang_info("%-15.15s %c ", p->comm,
 		state < sizeof(stat_nam) - 1 ? stat_nam[state] : '?');
@@ -640,7 +640,7 @@ void show_thread_info(struct task_struct *p, bool dump_bt)
 	unsigned int state;
 	char stat_nam[] = TASK_STATE_TO_CHAR_STR;
 
-	state = p->state ? __ffs(p->state) + 1 : 0;
+	state = p->__state ? __ffs(p->__state) + 1 : 0;
 
 	log_hang_info("%-15.15s %c ", p->comm,
 		state < sizeof(stat_nam) - 1 ? stat_nam[state] : '?');
@@ -676,8 +676,8 @@ void show_thread_info(struct task_struct *p, bool dump_bt)
 #endif
 
 #ifdef CONFIG_STACKTRACE
-	if (dump_bt || ((p->state == TASK_RUNNING ||
-			p->state & TASK_UNINTERRUPTIBLE) &&
+	if (dump_bt || ((p->__state == TASK_RUNNING ||
+			p->__state & TASK_UNINTERRUPTIBLE) &&
 			!strstr(p->comm, "wdtk")))
 	/* Catch kernel-space backtrace */
 		get_kernel_bt(p);
@@ -713,7 +713,7 @@ static int dump_native_maps(pid_t pid, struct task_struct *current_task)
 		return -1;
 	}
 
-	vma = current_task->mm->mmap;
+	vma = find_vma(current_task->mm, 0);
 	log_hang_info("Dump native maps files:\n");
 	hang_log("Dump native maps files:\n");
 	while (vma && (mapcount < current_task->mm->map_count)) {
@@ -777,7 +777,7 @@ static int dump_native_maps(pid_t pid, struct task_struct *current_task)
 					flags & VM_MAYSHARE ? 's' : 'p', pgoff, name);
 			}
 		}
-		vma = vma->vm_next;
+		vma = find_vma(current_task->mm, vma->vm_end);
 		mapcount++;
 	}
 	++oops_in_progress; /* sleeping function warn */
@@ -841,16 +841,14 @@ static int dump_native_info_by_tid(pid_t tid,
 
 	userstack_start = (unsigned long)user_ret->ARM_sp;
 
-	vma = current_task->mm->mmap;
+	vma = find_vma(current_task->mm, 0);
 	while (vma) {
 		if (vma->vm_start <= userstack_start &&
 			vma->vm_end >= userstack_start) {
 			userstack_end = vma->vm_end;
 			break;
 		}
-		vma = vma->vm_next;
-		if (vma == current_task->mm->mmap)
-			break;
+		vma = find_vma(current_task->mm, vma->vm_end);
 	}
 
 	if (!userstack_end) {
@@ -946,16 +944,14 @@ static int dump_native_info_by_tid(pid_t tid,
 			(long)(user_ret->user_regs.regs[1]),
 			(long)(user_ret->user_regs.regs[0]));
 		userstack_start = (unsigned long)user_ret->user_regs.regs[13];
-		vma = current_task->mm->mmap;
+		vma = find_vma(current_task->mm, 0);
 		while (vma) {
 			if (vma->vm_start <= userstack_start &&
 				vma->vm_end >= userstack_start) {
 				userstack_end = vma->vm_end;
 				break;
 			}
-			vma = vma->vm_next;
-			if (vma == current_task->mm->mmap)
-				break;
+			vma = find_vma(current_task->mm, vma->vm_end);
 		}
 
 		if (!userstack_end) {
@@ -1011,16 +1007,14 @@ static int dump_native_info_by_tid(pid_t tid,
 	} else {		/*K64+U64 */
 		userstack_start = (unsigned long)user_ret->user_regs.sp;
 
-		vma = current_task->mm->mmap;
+		vma = find_vma(current_task->mm, 0);
 		while (vma) {
 			if (vma->vm_start <= userstack_start &&
 					vma->vm_end >= userstack_start) {
 				userstack_end = vma->vm_end;
 				break;
 			}
-			vma = vma->vm_next;
-			if (vma == current_task->mm->mmap)
-				break;
+			vma = find_vma(current_task->mm, vma->vm_end);
 		}
 		if (!userstack_end) {
 			pr_info("Dump native stack failed:\n");
@@ -1128,7 +1122,7 @@ static void show_bt_by_pid(int task_pid)
 				dump_native_maps(task_pid, p);
 			put_task_stack(p);
 		} else {
-			state = p->state ? __ffs(p->state) + 1 : 0;
+			state = p->__state ? __ffs(p->__state) + 1 : 0;
 			log_hang_info("%s pid %d state %c, flags %d. stack is null.\n",
 				t->comm, task_pid, state < sizeof(stat_nam) - 1 ?
 				stat_nam[state] : '?', t->flags);
@@ -1145,7 +1139,7 @@ static void show_bt_by_pid(int task_pid)
 				pid_t tid = 0;
 
 				tid = task_pid_vnr(t);
-				state = t->state ? __ffs(t->state) + 1 : 0;
+				state = t->__state ? __ffs(t->__state) + 1 : 0;
 				/* catch kernel bt */
 				show_thread_info(t, true);
 

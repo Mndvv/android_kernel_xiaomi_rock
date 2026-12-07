@@ -1739,7 +1739,7 @@ static int ppm_data_init(struct cluster_data *cluster)
 	/* get power and capacity and calculate efficiency */
 
 	for (i = 0; i < opp_nr; i++) {
-		ps = &pd->table[opp_nr-1-i];
+		ps = &em_perf_state_from_pd(pd)[opp_nr-1-i];
 		ppm_tbl[i].dyn_pwr = ps->power << 10;
 		ppm_tbl[i].static_pwr = mtk_get_leakage(first_cpu, i, NORMAL_TEMP);
 		ppm_tbl[i].thermal_static_pwr = mtk_get_leakage(first_cpu, i, THERMAL_TEMP);

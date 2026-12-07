@@ -728,8 +728,7 @@ err_node_put:
 	return -EINVAL;
 }
 
-static int lm3644_i2c_probe(
-		struct i2c_client *client, const struct i2c_device_id *id)
+static int lm3644_i2c_probe(struct i2c_client *client)
 {
 	struct lm3644_chip_data *chip;
 	int err;

@@ -974,8 +974,7 @@ struct device *ktd3137_device_create(void *drvdata, const char *fmt)
 	}
 	return dev;
 }
-static int ktd3137_probe(struct i2c_client *client,
-			const struct i2c_device_id *id)
+static int ktd3137_probe(struct i2c_client *client)
 {
 	int err = 0;
 	u8 value;

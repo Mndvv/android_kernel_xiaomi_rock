@@ -954,8 +954,7 @@ static ssize_t typec_cc_orientation_show(struct device *dev,
 DEVICE_ATTR(typec_cc_orientation, S_IRUGO, typec_cc_orientation_show, NULL);
 #endif /*  __TEST_CC_PATCH__	 */
 
-static int wusb3801_i2c_probe(struct i2c_client *client,
-				const struct i2c_device_id *id)
+static int wusb3801_i2c_probe(struct i2c_client *client)
 {
 	struct wusb3801_chip *chip;
 	int ret = 0, chip_id;

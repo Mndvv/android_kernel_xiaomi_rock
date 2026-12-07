@@ -430,8 +430,7 @@ err_node_put:
 	return -EINVAL;
 }
 
-static int dummy_i2c_probe(
-		struct i2c_client *client, const struct i2c_device_id *id)
+static int dummy_i2c_probe(struct i2c_client *client)
 {
 	struct dummy_chip_data *chip;
 	int err;

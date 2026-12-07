@@ -1032,9 +1032,10 @@ static void max17042_stop_work(void *data)
 	cancel_work_sync(&chip->work);
 }
 
-static int max17042_probe(struct i2c_client *client,
-			const struct i2c_device_id *id)
+static int max17042_probe(struct i2c_client *client)
 {
+	const struct i2c_device_id *id =
+		i2c_match_id(max17042_i2c_driver.id_table, client);
 	struct i2c_adapter *adapter = client->adapter;
 	const struct power_supply_desc *max17042_desc = &max17042_psy_desc;
 	struct power_supply_config psy_cfg = {};

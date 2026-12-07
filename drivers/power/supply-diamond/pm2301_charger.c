@@ -967,9 +967,10 @@ static const struct dev_pm_ops pm2xxx_pm_ops __maybe_unused = {
 	SET_RUNTIME_PM_OPS(pm2xxx_runtime_suspend, pm2xxx_runtime_resume, NULL)
 };
 
-static int pm2xxx_wall_charger_probe(struct i2c_client *i2c_client,
-		const struct i2c_device_id *id)
+static int pm2xxx_wall_charger_probe(struct i2c_client *i2c_client)
 {
+	const struct i2c_device_id *id =
+		i2c_match_id(pm2xxx_charger_driver.id_table, i2c_client);
 	struct pm2xxx_platform_data *pl_data = i2c_client->dev.platform_data;
 	struct power_supply_config psy_cfg = {};
 	struct pm2xxx_charger *pm2;

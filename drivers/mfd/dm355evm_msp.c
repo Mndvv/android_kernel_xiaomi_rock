@@ -383,7 +383,7 @@ static int dm355evm_msp_remove(struct i2c_client *client)
 }
 
 static int
-dm355evm_msp_probe(struct i2c_client *client, const struct i2c_device_id *id)
+dm355evm_msp_probe(struct i2c_client *client)
 {
 	int		status;
 	const char	*video = msp_has_tvp() ? "TVP5146" : "imager";

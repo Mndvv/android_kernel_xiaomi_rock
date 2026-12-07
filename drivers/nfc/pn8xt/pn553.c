@@ -1520,8 +1520,7 @@ static int pn544_parse_dt(struct device *dev,
 }
 #endif
 
-static int pn544_probe(struct i2c_client *client,
-		       const struct i2c_device_id *id)
+static int pn544_probe(struct i2c_client *client)
 {
 	int ret;
 	struct pn544_i2c_platform_data *platform_data;

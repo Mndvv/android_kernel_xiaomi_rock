@@ -52,7 +52,7 @@ static int freq_limit_max_notifier_call(struct notifier_block *nb,
 	}
 
 	for (i = 0; i < pd->nr_perf_states; i++) {
-		if (pd->table[pd->nr_perf_states - i - 1].frequency <= freq_limit_max)
+		if (em_perf_state_from_pd(pd)[pd->nr_perf_states - i - 1].frequency <= freq_limit_max)
 			break;
 	}
 

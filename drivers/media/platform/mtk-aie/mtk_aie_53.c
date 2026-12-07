@@ -7,6 +7,7 @@
  */
 
 #include <linux/clk.h>
+#include <linux/mtk_dma_buf_66.h>
 #include <linux/dma-mapping.h>
 #include <linux/interrupt.h>
 #include <linux/iopoll.h>
@@ -594,7 +595,7 @@ static void mtk_aie_hw_disconnect(struct mtk_aie_dev *fd)
 		cmdq_mbox_disable(fd->fdvt_clt->chan);
 		//mtk_aie_mmdvfs_set(fd, 0, 0);
 		if (fd->map_count == 1) { //have qbuf + map memory
-			dma_buf_vunmap(fd->dmabuf, (void *)fd->kva);
+			mtk_dma_buf_vunmap(fd->dmabuf, (void *)fd->kva);
 			dma_buf_end_cpu_access(fd->dmabuf, DMA_BIDIRECTIONAL);
 			dma_buf_put(fd->dmabuf);
 			fd->map_count--;
@@ -1368,7 +1369,7 @@ int mtk_aie_vidioc_qbuf(struct file *file, void *priv,
 				goto ERROR_PUTBUF;
 			}
 
-			ret = (u64)dma_buf_vmap(fd->dmabuf);
+			ret = (u64)mtk_dma_buf_vmap(fd->dmabuf);
 			if (!ret) {
 				dev_info(fd->dev, "%s, map kernel va failed\n", __func__);
 				ret = -ENOMEM;

@@ -10,3 +10,5 @@ obj-$(CONFIG_DMABUF_HEAPS_DEBUG) += mtk_heap_debug.o
 ccflags-y += -I$(srctree)/drivers/iommu/
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/iommu/
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/trusted_mem/
+
+ccflags-y += -I$(srctree)/drivers/iommu

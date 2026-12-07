@@ -753,7 +753,7 @@ static int dmabuf_rbtree_add_vmas(struct dump_fd_data *fd_data)
 		return 0;
 	}
 
-	vma = t->mm->mmap;
+	vma = find_vma(t->mm, 0);
 	while (vma && (mapcount < t->mm->map_count)) {
 		struct dmabuf_debug_node *dbg_node = NULL;
 		struct dmabuf_pid_res *pid_res = NULL;
@@ -797,7 +797,7 @@ static int dmabuf_rbtree_add_vmas(struct dump_fd_data *fd_data)
 			goto out;
 		}
 next_vma:
-		vma = vma->vm_next;
+		vma = find_vma(t->mm, vma->vm_end);
 		mapcount++;
 	}
 out:

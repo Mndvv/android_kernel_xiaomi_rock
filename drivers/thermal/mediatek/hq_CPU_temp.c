@@ -72,7 +72,7 @@ static int CPU_thermal_get_temp(void *data, int *temp)
 	return 0;
 }
 
-static const struct thermal_zone_of_device_ops CPU_thermal_ops = {
+static const struct thermal_zone_device_ops CPU_thermal_ops = {
 	.get_temp = CPU_thermal_get_temp,
 };
 

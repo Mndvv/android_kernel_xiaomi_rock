@@ -1574,8 +1574,7 @@ static inline int mt6370_check_revision(struct i2c_client *client)
 	return did;
 }
 
-static int mt6370_i2c_probe(struct i2c_client *client,
-				const struct i2c_device_id *id)
+static int mt6370_i2c_probe(struct i2c_client *client)
 {
 	struct mt6370_chip *chip;
 	int ret = 0, chip_id;

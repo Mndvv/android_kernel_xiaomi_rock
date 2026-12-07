@@ -381,7 +381,7 @@ static int imgsensor_open(struct v4l2_subdev *sd, struct v4l2_subdev_fh *fh)
 {
 	struct adaptor_ctx *ctx = to_ctx(sd);
 	struct v4l2_mbus_framefmt *try_fmt =
-		v4l2_subdev_get_try_format(sd, fh->pad, 0);
+		v4l2_subdev_get_try_format(sd, fh->state, 0);
 
 	mutex_lock(&ctx->mutex);
 
@@ -440,7 +440,7 @@ static int imgsensor_close(struct v4l2_subdev *sd, struct v4l2_subdev_fh *fh)
 }
 
 static int imgsensor_enum_mbus_code(struct v4l2_subdev *sd,
-				  struct v4l2_subdev_pad_config *cfg,
+				  struct v4l2_subdev_state *cfg,
 				  struct v4l2_subdev_mbus_code_enum *code)
 {
 	struct adaptor_ctx *ctx = to_ctx(sd);
@@ -454,7 +454,7 @@ static int imgsensor_enum_mbus_code(struct v4l2_subdev *sd,
 }
 
 static int imgsensor_enum_frame_size(struct v4l2_subdev *sd,
-				  struct v4l2_subdev_pad_config *cfg,
+				  struct v4l2_subdev_state *cfg,
 				  struct v4l2_subdev_frame_size_enum *fse)
 {
 	struct adaptor_ctx *ctx = to_ctx(sd);
@@ -471,7 +471,7 @@ static int imgsensor_enum_frame_size(struct v4l2_subdev *sd,
 }
 
 static int imgsensor_enum_frame_interval(struct v4l2_subdev *sd,
-		struct v4l2_subdev_pad_config *cfg,
+		struct v4l2_subdev_state *cfg,
 		struct v4l2_subdev_frame_interval_enum *fie)
 {
 	struct adaptor_ctx *ctx = to_ctx(sd);
@@ -494,7 +494,7 @@ static int imgsensor_enum_frame_interval(struct v4l2_subdev *sd,
 }
 
 static int imgsensor_get_selection(struct v4l2_subdev *sd,
-		struct v4l2_subdev_pad_config *cfg,
+		struct v4l2_subdev_state *cfg,
 		struct v4l2_subdev_selection *sel)
 {
 	struct adaptor_ctx *ctx = to_ctx(sd);
@@ -527,7 +527,7 @@ static void update_pad_format(struct adaptor_ctx *ctx,
 }
 
 static int __imgsensor_get_pad_format(struct adaptor_ctx *ctx,
-				   struct v4l2_subdev_pad_config *cfg,
+				   struct v4l2_subdev_state *cfg,
 				   struct v4l2_subdev_format *fmt)
 {
 	if (fmt->which == V4L2_SUBDEV_FORMAT_TRY)
@@ -540,7 +540,7 @@ static int __imgsensor_get_pad_format(struct adaptor_ctx *ctx,
 }
 
 static int imgsensor_get_pad_format(struct v4l2_subdev *sd,
-				 struct v4l2_subdev_pad_config *cfg,
+				 struct v4l2_subdev_state *cfg,
 				 struct v4l2_subdev_format *fmt)
 {
 	struct adaptor_ctx *ctx = to_ctx(sd);
@@ -554,7 +554,7 @@ static int imgsensor_get_pad_format(struct v4l2_subdev *sd,
 }
 
 static int imgsensor_set_pad_format(struct v4l2_subdev *sd,
-				 struct v4l2_subdev_pad_config *cfg,
+				 struct v4l2_subdev_state *cfg,
 				 struct v4l2_subdev_format *fmt)
 {
 	struct adaptor_ctx *ctx = to_ctx(sd);
@@ -865,16 +865,16 @@ static int imgsensor_g_mbus_config(struct v4l2_subdev *sd, unsigned int pad,
 
 	switch (ctx->sensor_info.SensorMIPILaneNumber) {
 	case SENSOR_MIPI_1_LANE:
-		config->flags = V4L2_MBUS_CSI2_1_LANE;
+		config->bus.mipi_csi2.num_data_lanes = 1;
 		break;
 	case SENSOR_MIPI_2_LANE:
-		config->flags = V4L2_MBUS_CSI2_2_LANE;
+		config->bus.mipi_csi2.num_data_lanes = 2;
 		break;
 	case SENSOR_MIPI_3_LANE:
-		config->flags = V4L2_MBUS_CSI2_3_LANE;
+		config->bus.mipi_csi2.num_data_lanes = 3;
 		break;
 	case SENSOR_MIPI_4_LANE:
-		config->flags = V4L2_MBUS_CSI2_4_LANE;
+		config->bus.mipi_csi2.num_data_lanes = 4;
 		break;
 	}
 
@@ -1043,7 +1043,7 @@ static int imgsensor_get_temp(void *data, int *temperature)
 	return 0;
 }
 
-static const struct thermal_zone_of_device_ops imgsensor_tz_ops = {
+static const struct thermal_zone_device_ops imgsensor_tz_ops = {
 	.get_temp = imgsensor_get_temp,
 };
 

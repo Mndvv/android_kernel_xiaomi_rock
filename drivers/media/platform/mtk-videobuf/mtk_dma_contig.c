@@ -5,6 +5,7 @@
  */
 
 #include <linux/dma-buf.h>
+#include <linux/mtk_dma_buf_66.h>
 #include <linux/module.h>
 #include <linux/scatterlist.h>
 #include <linux/sched.h>
@@ -66,7 +67,7 @@ static void *vb2_dc_vaddr(void *buf_priv)
 	struct vb2_dc_buf *buf = buf_priv;
 
 	if (!buf->vaddr && buf->db_attach)
-		buf->vaddr = dma_buf_vmap(buf->db_attach->dmabuf);
+		buf->vaddr = mtk_dma_buf_vmap(buf->db_attach->dmabuf);
 
 	return buf->vaddr;
 }
@@ -169,7 +170,7 @@ static void vb2_dc_unmap_dmabuf(void *mem_priv)
 		}
 
 		if (buf->vaddr) {
-			dma_buf_vunmap(buf->db_attach->dmabuf, buf->vaddr);
+			mtk_dma_buf_vunmap(buf->db_attach->dmabuf, buf->vaddr);
 			buf->vaddr = NULL;
 		}
 		dma_buf_unmap_attachment(buf->db_attach, sgt, buf->dma_dir);

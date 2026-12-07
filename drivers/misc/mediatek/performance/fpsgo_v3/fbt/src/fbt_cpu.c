@@ -1724,7 +1724,7 @@ static void fbt_pidlist_add(int pid, struct list_head *dest_list)
 
 static int fbt_task_running_locked(struct task_struct *tsk)
 {
-	unsigned int tsk_state = READ_ONCE(tsk->state);
+	unsigned int tsk_state = READ_ONCE(tsk->__state);
 
 	if (tsk_state == TASK_RUNNING)
 		return 1;

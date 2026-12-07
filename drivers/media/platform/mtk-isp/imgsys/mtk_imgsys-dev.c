@@ -7,6 +7,7 @@
  */
 
 #include <linux/dma-buf.h>
+#include <linux/mtk_dma_buf_66.h>
 #include <linux/dma-direction.h>
 #include <linux/dma-mapping.h>
 #include <linux/platform_device.h>
@@ -672,7 +673,7 @@ void *get_kva(struct mtk_imgsys_dev_buffer *buf)
 	}
 
 	dma_buf_begin_cpu_access(dmabuf, DMA_BIDIRECTIONAL);
-	vaddr = dma_buf_vmap(dmabuf);
+	vaddr = mtk_dma_buf_vmap(dmabuf);
 	desc = (struct header_desc *)vaddr;
 
 	if (IS_ERR(vaddr))
@@ -700,7 +701,7 @@ static void put_kva(struct buf_va_info_t *buf_va_info)
 
 	dmabuf = buf_va_info->dma_buf_putkva;
 	if (!IS_ERR(dmabuf)) {
-		dma_buf_vunmap(dmabuf, (void *)buf_va_info->kva);
+		mtk_dma_buf_vunmap(dmabuf, (void *)buf_va_info->kva);
 		dma_buf_end_cpu_access(dmabuf, DMA_BIDIRECTIONAL);
 		dma_buf_unmap_attachment(buf_va_info->attach, buf_va_info->sgt,
 			DMA_BIDIRECTIONAL);

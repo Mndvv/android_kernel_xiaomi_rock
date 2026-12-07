@@ -809,8 +809,7 @@ static int aw3644_chip_init(struct aw3644_chip_data *chip)
 	return 0;
 }
 
-static int aw3644_i2c_probe(struct i2c_client *client,
-	const struct i2c_device_id *id)
+static int aw3644_i2c_probe(struct i2c_client *client)
 {
 	struct aw3644_chip_data *chip;
 	struct aw3644_platform_data *pdata = client->dev.platform_data;

@@ -106,8 +106,7 @@ static struct i2c_driver _lcm_i2c_driver = {
 extern void lcd_queue_load_tp_fw(void);
 #endif /*VENDOR_EDIT*/
 
-static int _lcm_i2c_probe(struct i2c_client *client,
-			  const struct i2c_device_id *id)
+static int _lcm_i2c_probe(struct i2c_client *client)
 {
 	pr_debug("[LCM][I2C] %s\n", __func__);
 	pr_debug("[LCM][I2C] NT: info==>name=%s addr=0x%x\n", client->name,

@@ -4,6 +4,7 @@
  */
 
 #include <linux/device.h>
+#include <linux/mtk_dma_buf_66.h>
 #include <linux/err.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
@@ -457,7 +458,7 @@ int update_hash_pool(void *session, bool algo_in_img,
 				hash_pool[session_id]->hash_base_iova[hash_id]);
 
 	// get *kva
-	p_buf = dma_buf_vmap(hash_pool[session_id]->hash_dma_buf[hash_id]);
+	p_buf = mtk_dma_buf_vmap(hash_pool[session_id]->hash_dma_buf[hash_id]);
 	//hash_pool[session_id]->hash_base_kva[hash_id] = (uint64_t *)p_buf;
 
 	if (!p_buf) {
@@ -521,7 +522,7 @@ int update_hash_pool(void *session, bool algo_in_img,
 	dma_buf_end_cpu_access(hash_pool[session_id]->hash_dma_buf[hash_id], DMA_TO_DEVICE);
 
 	if (p_buf)
-		dma_buf_vunmap(hash_pool[session_id]->hash_dma_buf[hash_id], p_buf);
+		mtk_dma_buf_vunmap(hash_pool[session_id]->hash_dma_buf[hash_id], p_buf);
 
 	return 0;
 }
@@ -612,7 +613,7 @@ int replace_mem(uint32_t session_id, uint32_t hash_id, uint32_t rp_num,
 	void *buf_ptr;
 	uint32_t target_pool_ofst = 0;
 
-	buf_ptr_base = dma_buf_vmap(hash_pool[session_id]->hash_dma_buf[hash_id]);
+	buf_ptr_base = mtk_dma_buf_vmap(hash_pool[session_id]->hash_dma_buf[hash_id]);
 
 	if (!buf_ptr_base) {
 		pr_info("[MVPU][Sec] buf_ptr_base kva map failed\n");
@@ -662,7 +663,7 @@ int replace_mem(uint32_t session_id, uint32_t hash_id, uint32_t rp_num,
 	dma_buf_end_cpu_access(hash_pool[session_id]->hash_dma_buf[hash_id], DMA_TO_DEVICE);
 
 	if (buf_ptr_base)
-		dma_buf_vunmap(hash_pool[session_id]->hash_dma_buf[hash_id], buf_ptr_base);
+		mtk_dma_buf_vunmap(hash_pool[session_id]->hash_dma_buf[hash_id], buf_ptr_base);
 
 	return ret;
 }

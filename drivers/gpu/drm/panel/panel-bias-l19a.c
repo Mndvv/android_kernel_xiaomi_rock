@@ -15,8 +15,7 @@ struct _lcm_i2c_dev {
 #define LCM_I2C_ID_NAME "I2C_LCD_BIAS"
 static struct i2c_client *_lcm_i2c_client;
 
-static int _lcm_i2c_probe(struct i2c_client *client,
-			  const struct i2c_device_id *id)
+static int _lcm_i2c_probe(struct i2c_client *client)
 {
 	pr_info("[LCM][I2C] bias %s\n", __func__);
 	pr_info("[LCM][I2C] bias NT: info==>name=%s addr=0x%x\n", client->name,

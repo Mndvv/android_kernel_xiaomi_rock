@@ -123,7 +123,7 @@ static int pmic_get_temp(void *data, int *temp)
 	return 0;
 }
 
-static const struct thermal_zone_of_device_ops pmic_temp_ops = {
+static const struct thermal_zone_device_ops pmic_temp_ops = {
 	.get_temp = pmic_get_temp,
 };
 static int pmic_temp_parse_iio_channel(struct device *dev,

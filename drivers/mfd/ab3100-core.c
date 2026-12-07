@@ -809,9 +809,10 @@ static const struct ab_family_id ids[] = {
 	},
 };
 
-static int ab3100_probe(struct i2c_client *client,
-				  const struct i2c_device_id *id)
+static int ab3100_probe(struct i2c_client *client)
 {
+	const struct i2c_device_id *id =
+		i2c_match_id(ab3100_driver.id_table, client);
 	struct ab3100 *ab3100;
 	struct ab3100_platform_data *ab3100_plf_data =
 		dev_get_platdata(&client->dev);

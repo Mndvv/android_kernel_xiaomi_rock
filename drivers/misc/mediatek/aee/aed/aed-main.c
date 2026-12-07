@@ -46,6 +46,15 @@
 #include <mt-plat/mboot_params.h>
 #include <linux/sysfs.h>
 
+/* 6.6 keeps the anon name on struct anon_vma_name instead of the old
+ * vma_get_anon_name() accessor. */
+static const char *aed_vma_anon_name(struct vm_area_struct *vma)
+{
+	struct anon_vma_name *an = anon_vma_name(vma);
+
+	return an ? an->name : NULL;
+}
+
 struct aee_req_queue {
 	struct list_head list;
 	spinlock_t lock;
@@ -1416,7 +1425,7 @@ void Maps2Buffer(unsigned char *Userthread_maps, int *Userthread_mapsLength,
 static void print_vma_name(unsigned char *Userthread_maps,
 	int *Userthread_mapsLength, struct vm_area_struct *vma, char *str)
 {
-	const char __user *name = vma_get_anon_name(vma);
+	const char __user *name = aed_vma_anon_name(vma);
 	struct mm_struct *mm = vma->vm_mm;
 
 	unsigned long page_start_vaddr;
@@ -1547,7 +1556,7 @@ static void show_map_vma(unsigned char *Userthread_maps,
 			goto done;
 		}
 
-		if (vma_get_anon_name(vma)) {
+		if (aed_vma_anon_name(vma)) {
 			len = snprintf(str, sizeof(str),
 				"%08lx-%08lx %c%c%c%c %08llx %02x:%02x %lu ",
 				start, end, flags & VM_READ ? 'r' : '-',
@@ -1749,17 +1758,9 @@ static long aed_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 
 		start = stack_raw.sp;
 		down_read(&task->mm->mmap_lock);
-		vma = task->mm->mmap;
-		while (vma) {
-			if (vma->vm_start <= start &&
-				vma->vm_end >= start) {
-				end = vma->vm_end;
-				break;
-			}
-			vma = vma->vm_next;
-			if (vma == task->mm->mmap)
-				break;
-		}
+		vma = vma_lookup(task->mm, start);
+		if (vma)
+			end = vma->vm_end;
 		up_read(&task->mm->mmap_lock);
 
 		if (end == 0) {
@@ -1888,10 +1889,10 @@ static long aed_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 			memset(maps, 0, MaxMapsSize);
 
 			mmap_read_lock(rms_mm);
-			vma = rms_mm->mmap;
+			vma = find_vma(rms_mm, 0);
 			while (vma && (mapcount < rms_mm->map_count)) {
 				show_map_vma(maps, &mapsLength, vma);
-				vma = vma->vm_next;
+				vma = find_vma(rms_mm, vma->vm_end);
 				mapcount++;
 			}
 
@@ -1904,17 +1905,9 @@ static long aed_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 			else //K64+U64
 				start = (ulong)user_ret->user_regs.sp;
 #endif
-			vma = rms_mm->mmap;
-			while (vma) {
-				if (vma->vm_start <= start &&
-					vma->vm_end >= start) {
-					end = vma->vm_end;
-					break;
-				}
-				vma = vma->vm_next;
-				if (vma == rms_mm->mmap)
-					break;
-			}
+			vma = vma_lookup(rms_mm, start);
+			if (vma)
+				end = vma->vm_end;
 
 			mmap_read_unlock(rms_mm);
 			mmput(rms_mm);

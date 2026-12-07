@@ -412,8 +412,7 @@ err_node_put:
 	return -EINVAL;
 }
 
-static int rt4505_i2c_probe(
-		struct i2c_client *client, const struct i2c_device_id *id)
+static int rt4505_i2c_probe(struct i2c_client *client)
 {
 	struct rt4505_platform_data *pdata = dev_get_platdata(&client->dev);
 	struct rt4505_chip_data *chip;

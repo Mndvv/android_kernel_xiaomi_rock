@@ -3,6 +3,7 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 #include <linux/slab.h>
+#include <linux/mtk_dma_buf_66.h>
 #include <linux/kref.h>
 #include "mtk_heap.h"
 #include "mtk-hcp_isp71.h"
@@ -524,7 +525,7 @@ int isp71_allocate_working_buffer(struct mtk_hcp *hcp_dev, unsigned int mode)
 				mblock[id].start_phys = sg_dma_address(sgt->sgl);
 				mblock[id].start_dma =
 				mblock[id].start_phys;
-				buf_ptr = dma_buf_vmap(mblock[id].d_buf);
+				buf_ptr = mtk_dma_buf_vmap(mblock[id].d_buf);
 				if (!buf_ptr) {
 					pr_info("sg_dma_address fail\n");
 					return -1;
@@ -587,7 +588,7 @@ int isp71_allocate_working_buffer(struct mtk_hcp *hcp_dev, unsigned int mode)
 				mblock[id].start_phys = sg_dma_address(sgt->sgl);
 				mblock[id].start_dma =
 				mblock[id].start_phys;
-				buf_ptr = dma_buf_vmap(mblock[id].d_buf);
+				buf_ptr = mtk_dma_buf_vmap(mblock[id].d_buf);
 				if (!buf_ptr) {
 					pr_info("sg_dma_address fail\n");
 					return -1;
@@ -628,7 +629,7 @@ static void gce_release(struct kref *ref)
 	struct mtk_hcp_reserve_mblock *mblock =
 		container_of(ref, struct mtk_hcp_reserve_mblock, kref);
 
-	dma_buf_vunmap(mblock->d_buf, mblock->start_virt);
+	mtk_dma_buf_vunmap(mblock->d_buf, mblock->start_virt);
 	/* free iova */
 	dma_buf_unmap_attachment(mblock->attach, mblock->sgt, DMA_BIDIRECTIONAL);
 	dma_buf_detach(mblock->d_buf, mblock->attach);
@@ -681,7 +682,7 @@ int isp71_release_working_buffer(struct mtk_hcp *hcp_dev)
 				break;
 			default:
 				/* free va */
-				dma_buf_vunmap(mblock[id].d_buf,
+				mtk_dma_buf_vunmap(mblock[id].d_buf,
 				mblock[id].start_virt);
 				/* free iova */
 				dma_buf_unmap_attachment(mblock[id].attach,

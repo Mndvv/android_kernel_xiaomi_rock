@@ -45,7 +45,6 @@ DEFINE_SEMAPHORE(osal_secro_v5_sem, 1);
 /*****************************************************************************
  * LOCAL VARIABLE
  *****************************************************************************/
-static mm_segment_t curr_fs;
 #define OSAL_MAX_FP_COUNT           4096
 #define OSAL_FP_OVERFLOW            OSAL_MAX_FP_COUNT
 /* The array 0 will be not be used, and fp_id=0 will be though as NULL file */
@@ -169,15 +168,13 @@ int osal_set_kernel_fs(void)
 	int val = 0;
 
 	val = down_interruptible(&sec_mm_sem);
-	curr_fs = get_fs();
-	set_fs(KERNEL_DS);
+	/* 6.6 has a single address space: set_fs() no longer exists */
 	return val;
 }
 EXPORT_SYMBOL(osal_set_kernel_fs);
 
 void osal_restore_fs(void)
 {
-	set_fs(curr_fs);
 	up(&sec_mm_sem);
 }
 EXPORT_SYMBOL(osal_restore_fs);

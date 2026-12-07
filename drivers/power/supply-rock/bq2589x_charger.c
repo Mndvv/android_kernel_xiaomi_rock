@@ -1972,8 +1972,7 @@ static struct of_device_id bq2589x_charger_match_table[] = {
 MODULE_DEVICE_TABLE(of, bq2589x_charger_match_table);
 
 
-static int bq2589x_charger_probe(struct i2c_client *client,
-				 const struct i2c_device_id *id)
+static int bq2589x_charger_probe(struct i2c_client *client)
 {
 	struct bq2589x *bq;
 	const struct of_device_id *match;

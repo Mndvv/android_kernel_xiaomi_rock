@@ -4,6 +4,7 @@
  */
 
 #include <asm/cacheflush.h>
+#include <linux/mtk_dma_buf_66.h>
 #include <linux/cdev.h>
 #include <linux/dma-mapping.h>
 #include <linux/file.h>
@@ -1556,7 +1557,7 @@ int allocate_working_buffer_helper(struct platform_device *pdev)
 				mblock[id].start_phys = sg_dma_address(sgt->sgl);
 				mblock[id].start_dma =
 				mblock[id].start_phys;
-				buf_ptr = dma_buf_vmap(mblock[id].d_buf);
+				buf_ptr = mtk_dma_buf_vmap(mblock[id].d_buf);
 				if (!buf_ptr) {
 					pr_info("sg_dma_address fail\n");
 					return -1;
@@ -1607,7 +1608,7 @@ int allocate_working_buffer_helper(struct platform_device *pdev)
 				mblock[id].start_phys = sg_dma_address(sgt->sgl);
 				mblock[id].start_dma =
 				mblock[id].start_phys;
-				buf_ptr = dma_buf_vmap(mblock[id].d_buf);
+				buf_ptr = mtk_dma_buf_vmap(mblock[id].d_buf);
 				if (!buf_ptr) {
 					pr_info("sg_dma_address fail\n");
 					return -1;
@@ -1656,7 +1657,7 @@ int release_working_buffer_helper(struct platform_device *pdev)
 				break;
 			default:
 				/* free va */
-				dma_buf_vunmap(mblock[id].d_buf,
+				mtk_dma_buf_vunmap(mblock[id].d_buf,
 				mblock[id].start_virt);
 				/* free iova */
 				dma_buf_unmap_attachment(mblock[id].attach,

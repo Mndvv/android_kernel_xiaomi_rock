@@ -454,9 +454,10 @@ static int ltc294x_i2c_remove(struct i2c_client *client)
 	return 0;
 }
 
-static int ltc294x_i2c_probe(struct i2c_client *client,
-	const struct i2c_device_id *id)
+static int ltc294x_i2c_probe(struct i2c_client *client)
 {
+	const struct i2c_device_id *id =
+		i2c_match_id(ltc294x_driver.id_table, client);
 	struct power_supply_config psy_cfg = {};
 	struct ltc294x_info *info;
 	struct device_node *np;

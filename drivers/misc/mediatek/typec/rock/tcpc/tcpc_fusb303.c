@@ -2473,8 +2473,7 @@ work_unlock:
 	mutex_unlock(&chip->mlock);
 	} while (platform_get_device_irq_state(chip));
 }
-static int fusb303_probe(struct i2c_client *client,
-			const struct i2c_device_id *id)
+static int fusb303_probe(struct i2c_client *client)
 {
 	struct fusb303_chip *chip;
 	struct device *cdev = &client->dev;

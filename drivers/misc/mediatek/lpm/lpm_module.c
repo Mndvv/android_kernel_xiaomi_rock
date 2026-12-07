@@ -25,6 +25,13 @@
 #include <lpm_plat_common.h>
 #include "lpm_registry.h"
 
+/* 6.6 dropped the public rcu_idle_enter()/rcu_idle_exit() API (EQS is now
+ * internal to RCU), so these collapse to no-ops in this port. */
+static inline void lpm_rcu_idle_exit_66(void) { }
+static inline void lpm_rcu_idle_enter_66(void) { }
+#define rcu_idle_exit() lpm_rcu_idle_exit_66()
+#define rcu_idle_enter() lpm_rcu_idle_enter_66()
+
 #define LPM_MODULE_MAGIC	0xFCD03DC3
 #define LPM_CPUIDLE_DRIVER	0xD0
 #define LPM_MODLE		0xD1

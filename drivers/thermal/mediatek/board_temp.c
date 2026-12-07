@@ -272,7 +272,7 @@ static int board_ntc_get_temp(void *data, int *temp)
 	return 0;
 }
 
-static const struct thermal_zone_of_device_ops board_ntc_ops = {
+static const struct thermal_zone_device_ops board_ntc_ops = {
 	.get_temp = board_ntc_get_temp,
 };
 

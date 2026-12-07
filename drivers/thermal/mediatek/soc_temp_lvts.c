@@ -980,7 +980,7 @@ static int soc_temp_lvts_set_trip_temp(void *data, int trip, int temp)
 	return 0;
 }
 
-static const struct thermal_zone_of_device_ops soc_temp_lvts_ops = {
+static const struct thermal_zone_device_ops soc_temp_lvts_ops = {
 	.get_temp = soc_temp_lvts_read_temp,
 	.set_trip_temp = soc_temp_lvts_set_trip_temp,
 };

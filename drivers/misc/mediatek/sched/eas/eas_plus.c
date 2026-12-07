@@ -230,7 +230,7 @@ unsigned long mtk_em_cpu_energy(struct em_perf_domain *pd,
 	 */
 	cpu = cpumask_first(to_cpumask(pd->cpus));
 	scale_cpu = arch_scale_cpu_capacity(cpu);
-	ps = &pd->table[pd->nr_perf_states - 1];
+	ps = &em_perf_state_from_pd(pd)[pd->nr_perf_states - 1];
 #if IS_ENABLED(CONFIG_NONLINEAR_FREQ_CTL)
 	mtk_map_util_freq(NULL, max_util, ps->frequency, to_cpumask(pd->cpus), &freq);
 #else
@@ -243,7 +243,7 @@ unsigned long mtk_em_cpu_energy(struct em_perf_domain *pd,
 	 * requested frequency.
 	 */
 	for (i = 0; i < pd->nr_perf_states; i++) {
-		ps = &pd->table[i];
+		ps = &em_perf_state_from_pd(pd)[i];
 		if (ps->frequency >= freq)
 			break;
 	}
@@ -358,11 +358,11 @@ void mtk_tick_entry(void *data, struct rq *rq)
 
 	opp_ceiling = ioread32(base + offset);
 	opp_idx = pd->nr_perf_states - opp_ceiling - 1;
-	freq_thermal = pd->table[opp_idx].frequency;
+	freq_thermal = em_perf_state_from_pd(pd)[opp_idx].frequency;
 
 	max_capacity = arch_scale_cpu_capacity(this_cpu);
 	capacity = freq_thermal * max_capacity;
-	capacity /= pd->table[pd->nr_perf_states-1].frequency;
+	capacity /= em_perf_state_from_pd(pd)[pd->nr_perf_states-1].frequency;
 	arch_set_thermal_pressure(to_cpumask(pd->cpus), max_capacity - capacity);
 
 	trace_sched_frequency_limits(this_cpu, freq_thermal);
@@ -486,7 +486,7 @@ void check_for_migration(struct task_struct *p)
 		struct cpufreq_policy *policy;
 		int opp_curr = 0, thre = 0, thre_idx = 0;
 
-		if (rq->curr->state != TASK_RUNNING ||
+		if (rq->curr->__state != TASK_RUNNING ||
 			rq->curr->nr_cpus_allowed == 1)
 			return;
 
@@ -495,7 +495,7 @@ void check_for_migration(struct task_struct *p)
 			return;
 		thre_idx = (pd->nr_perf_states >> 3) - 1;
 		if (thre_idx >= 0)
-			thre = pd->table[thre_idx].frequency;
+			thre = em_perf_state_from_pd(pd)[thre_idx].frequency;
 
 		policy = cpufreq_cpu_get(cpu);
 		if (policy) {
@@ -531,7 +531,7 @@ void check_for_migration(struct task_struct *p)
 
 			thre_rot_idx = (pd->nr_perf_states >> 1) - 1;
 			if (thre_rot_idx >= 0)
-				thre_rot = pd->table[thre_rot_idx].frequency;
+				thre_rot = em_perf_state_from_pd(pd)[thre_rot_idx].frequency;
 
 			if (opp_curr > thre_rot)
 				task_check_for_rotation(rq);

@@ -133,7 +133,7 @@ static inline void spower_tab_construct(struct sptab_s *tab,
 	for (i = 0; i < raw->table_size; i++) {
 		ptab->vsize = raw->vsize;
 		ptab->tsize = raw->tsize;
-		ptab->data = raw->table[i];
+		ptab->data = em_perf_state_from_pd(raw)[i];
 		ptab->vrow = (struct voltage_row_s *)ptab->data;
 		ptab->trow = (struct temperature_row_s *)(ptab->data + ptab->vsize);
 		ptab->devinfo_domain = raw->devinfo_domain;

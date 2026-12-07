@@ -123,7 +123,7 @@ void apu_device_set_opp(enum DVFS_USER user, uint8_t opp)
 	pgov_data = ad->df->data;
 	mutex_lock_nested(&ad->df->lock, pgov_data->depth);
 	pgov_data->req.value = opp;
-	list_sort(NULL, &pgov_data->head, apu_cmp);
+	list_sort(NULL, &pgov_data->head, (list_cmp_func_t)apu_cmp);
 	mutex_unlock(&ad->df->lock);
 }
 EXPORT_SYMBOL(apu_device_set_opp);
@@ -264,7 +264,7 @@ void apu_qos_set_vcore(int opp)
 	pgov_data = ad->df->data;
 	mutex_lock(&ad->df->lock);
 	pgov_data->req.value = opp;
-	list_sort(NULL, &pgov_data->head, apu_cmp);
+	list_sort(NULL, &pgov_data->head, (list_cmp_func_t)apu_cmp);
 	update_devfreq(ad->df);
 	mutex_unlock(&ad->df->lock);
 }

@@ -461,7 +461,7 @@ static int soc_thermal_read_temp(void *data, int *temperature)
 	return 0;
 }
 
-static const struct thermal_zone_of_device_ops soc_thermal_ops = {
+static const struct thermal_zone_device_ops soc_thermal_ops = {
 	.get_temp = soc_thermal_read_temp,
 };
 

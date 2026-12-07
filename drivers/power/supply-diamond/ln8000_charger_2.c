@@ -1907,8 +1907,10 @@ static int ln8000_parse_dt(struct ln8000_info *info)
         return 0;
 }
 
-static int ln8000_probe(struct i2c_client *client, const struct i2c_device_id *id)
+static int ln8000_probe(struct i2c_client *client)
 {
+	const struct i2c_device_id *id =
+		i2c_match_id(ln8000_2_driver.id_table, client);
         struct ln8000_info *info;
         int ret = 0;
 #if 1

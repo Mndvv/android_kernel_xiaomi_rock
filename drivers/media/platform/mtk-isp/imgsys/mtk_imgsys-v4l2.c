@@ -7,6 +7,7 @@
  */
 
 #include <linux/platform_device.h>
+#include <linux/mtk_dma_buf_66.h>
 #include <linux/module.h>
 #include <linux/of_device.h>
 #include <linux/pm_runtime.h>
@@ -1504,12 +1505,12 @@ static int mtkdip_ioc_add_kva(struct v4l2_subdev *subdev, void *arg)
 		fd_info->fds_size[i] = dmabuf->size;
 
 		dma_buf_begin_cpu_access(dmabuf, DMA_BIDIRECTIONAL);
-		buf_va_info->kva = (u64)dma_buf_vmap(dmabuf);
+		buf_va_info->kva = (u64)mtk_dma_buf_vmap(dmabuf);
 		buf_va_info->dma_buf_putkva = dmabuf;
 
 		attach = dma_buf_attach(dmabuf, imgsys_pipe->imgsys_dev->dev);
 		if (IS_ERR(attach)) {
-			dma_buf_vunmap(dmabuf, (void *)buf_va_info->kva);
+			mtk_dma_buf_vunmap(dmabuf, (void *)buf_va_info->kva);
 			dma_buf_end_cpu_access(dmabuf, DMA_BIDIRECTIONAL);
 			dma_buf_put(dmabuf);
 			vfree(buf_va_info);
@@ -1519,7 +1520,7 @@ static int mtkdip_ioc_add_kva(struct v4l2_subdev *subdev, void *arg)
 
 		sgt = dma_buf_map_attachment(attach, DMA_BIDIRECTIONAL);
 		if (IS_ERR(sgt)) {
-			dma_buf_vunmap(dmabuf, (void *)buf_va_info->kva);
+			mtk_dma_buf_vunmap(dmabuf, (void *)buf_va_info->kva);
 			dma_buf_end_cpu_access(dmabuf, DMA_BIDIRECTIONAL);
 			dma_buf_detach(dmabuf, attach);
 			dma_buf_put(dmabuf);
@@ -1583,7 +1584,7 @@ static int mtkdip_ioc_del_kva(struct v4l2_subdev *subdev, void *arg)
 		mutex_unlock(&(kva_list->mymutex));
 
 		dmabuf = buf_va_info->dma_buf_putkva;
-		dma_buf_vunmap(dmabuf, (void *)buf_va_info->kva);
+		mtk_dma_buf_vunmap(dmabuf, (void *)buf_va_info->kva);
 		dma_buf_end_cpu_access(dmabuf, DMA_BIDIRECTIONAL);
 
 		dma_buf_unmap_attachment(buf_va_info->attach, buf_va_info->sgt,

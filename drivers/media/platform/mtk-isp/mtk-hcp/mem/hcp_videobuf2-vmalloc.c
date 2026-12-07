@@ -4,6 +4,7 @@
  */
 
 #include <linux/io.h>
+#include <linux/mtk_dma_buf_66.h>
 #include <linux/module.h>
 #include <linux/mm.h>
 #include <linux/refcount.h>
@@ -367,7 +368,7 @@ static int hcp_vb2_vmalloc_map_dmabuf(void *mem_priv)
 {
 	struct vb2_vmalloc_buf *buf = mem_priv;
 
-	buf->vaddr = dma_buf_vmap(buf->dbuf);
+	buf->vaddr = mtk_dma_buf_vmap(buf->dbuf);
 
 	return buf->vaddr ? 0 : -EFAULT;
 }
@@ -376,7 +377,7 @@ static void hcp_vb2_vmalloc_unmap_dmabuf(void *mem_priv)
 {
 	struct vb2_vmalloc_buf *buf = mem_priv;
 
-	dma_buf_vunmap(buf->dbuf, buf->vaddr);
+	mtk_dma_buf_vunmap(buf->dbuf, buf->vaddr);
 	buf->vaddr = NULL;
 }
 
@@ -385,7 +386,7 @@ static void hcp_vb2_vmalloc_detach_dmabuf(void *mem_priv)
 	struct vb2_vmalloc_buf *buf = mem_priv;
 
 	if (buf->vaddr)
-		dma_buf_vunmap(buf->dbuf, buf->vaddr);
+		mtk_dma_buf_vunmap(buf->dbuf, buf->vaddr);
 
 	kfree(buf);
 }

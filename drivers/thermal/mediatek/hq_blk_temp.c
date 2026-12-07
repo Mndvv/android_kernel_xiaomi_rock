@@ -91,7 +91,7 @@ static int blk_thermal_get_temp(void *data, int *temp)
 	return 0;
 }
 
-static const struct thermal_zone_of_device_ops blk_thermal_ops = {
+static const struct thermal_zone_device_ops blk_thermal_ops = {
 	.get_temp = blk_thermal_get_temp,
 };
 

@@ -101,7 +101,7 @@ static int init_capacity_table(void)
 			for (k = cap; k > next_cap; k--) {
 				pd_info->util_opp[k] = j;
 				pd_info->util_freq[k] =
-					pd->table[pd->nr_perf_states - j - 1].frequency;
+					em_perf_state_from_pd(pd)[pd->nr_perf_states - j - 1].frequency;
 			}
 
 			count += 1;

@@ -562,7 +562,7 @@ static int sun4i_gpadc_probe_mfd(struct platform_device *pdev,
 		 * argument to match the phandle defined in the node of the
 		 * thermal driver with the of_node of the device passed as first
 		 * argument and the third argument to call ops from
-		 * thermal_zone_of_device_ops, the solution is to use the parent
+		 * thermal_zone_device_ops, the solution is to use the parent
 		 * device as first argument to match the phandle with its
 		 * of_node, and the device from this driver as third argument to
 		 * return the temperature.

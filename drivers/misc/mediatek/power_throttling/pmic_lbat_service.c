@@ -253,6 +253,18 @@ static int hv_list_cmp(void *priv, struct list_head *a, struct list_head *b)
 	return thd_a->thd_volt - thd_b->thd_volt;
 }
 
+static int hv_list_cmp_c(void *priv, const struct list_head *a,
+			const struct list_head *b)
+{
+	return hv_list_cmp(priv, (struct list_head *)a, (struct list_head *)b);
+}
+
+static int lv_list_cmp_c(void *priv, const struct list_head *a,
+			const struct list_head *b)
+{
+	return lv_list_cmp(priv, (struct list_head *)a, (struct list_head *)b);
+}
+
 static int lv_list_cmp(void *priv, struct list_head *a, struct list_head *b)
 {
 	struct lbat_thd_t *thd_a, *thd_b;
@@ -268,7 +280,7 @@ static void modify_lbat_list(enum lbat_thd_type type, struct lbat_thd_t *thd)
 	switch (type) {
 	case LBAT_HV:
 		list_move(&thd->list, &lbat_hv_list);
-		list_sort(NULL, &lbat_hv_list, hv_list_cmp);
+		list_sort(NULL, &lbat_hv_list, hv_list_cmp_c);
 		thd = list_first_entry(&lbat_hv_list, struct lbat_thd_t, list);
 		if (cur_hv_ptr != thd) {
 			cur_hv_ptr = thd;
@@ -278,7 +290,7 @@ static void modify_lbat_list(enum lbat_thd_type type, struct lbat_thd_t *thd)
 		break;
 	case LBAT_LV:
 		list_move(&thd->list, &lbat_lv_list);
-		list_sort(NULL, &lbat_lv_list, lv_list_cmp);
+		list_sort(NULL, &lbat_lv_list, lv_list_cmp_c);
 		thd = list_first_entry(&lbat_lv_list, struct lbat_thd_t, list);
 		if (cur_lv_ptr != thd) {
 			cur_lv_ptr = thd;
@@ -296,7 +308,7 @@ static void lbat_hv_set_next_thd(struct lbat_user *user, struct lbat_thd_t *thd)
 {
 	/* restore user->thd_list */
 	list_move(&thd->list, &user->thd_list);
-	list_sort(NULL, &user->thd_list, lv_list_cmp);
+	list_sort(NULL, &user->thd_list, lv_list_cmp_c);
 	/* HV is triggered */
 	if (!list_is_first(&thd->list, &user->thd_list)) /* Not first */
 		modify_lbat_list(LBAT_HV, list_prev_entry(thd, list));
@@ -308,7 +320,7 @@ static void lbat_lv_set_next_thd(struct lbat_user *user, struct lbat_thd_t *thd)
 {
 	/* restore user->thd_list */
 	list_move(&thd->list, &user->thd_list);
-	list_sort(NULL, &user->thd_list, lv_list_cmp);
+	list_sort(NULL, &user->thd_list, lv_list_cmp_c);
 	/* LV is triggered */
 	if (!list_is_first(&thd->list, &user->thd_list)) /* Not first */
 		modify_lbat_list(LBAT_HV, list_prev_entry(thd, list));

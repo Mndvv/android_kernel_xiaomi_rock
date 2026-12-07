@@ -414,9 +414,10 @@ static const struct regmap_config tps80031_regmap_configs[] = {
 	},
 };
 
-static int tps80031_probe(struct i2c_client *client,
-			  const struct i2c_device_id *id)
+static int tps80031_probe(struct i2c_client *client)
 {
+	const struct i2c_device_id *id =
+		i2c_match_id(tps80031_driver.id_table, client);
 	struct tps80031_platform_data *pdata = dev_get_platdata(&client->dev);
 	struct tps80031 *tps80031;
 	int ret;

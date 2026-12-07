@@ -1520,9 +1520,10 @@ static int bq2415x_power_supply_init(struct bq2415x_device *bq)
 }
 
 /* main bq2415x probe function */
-static int bq2415x_probe(struct i2c_client *client,
-			 const struct i2c_device_id *id)
+static int bq2415x_probe(struct i2c_client *client)
 {
+	const struct i2c_device_id *id =
+		i2c_match_id(bq2415x_driver.id_table, client);
 	int ret;
 	int num;
 	char *name = NULL;

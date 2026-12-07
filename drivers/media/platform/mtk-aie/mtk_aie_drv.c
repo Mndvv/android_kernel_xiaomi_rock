@@ -7,6 +7,7 @@
  */
 
 #include "mtk_aie.h"
+#include <linux/mtk_dma_buf_66.h>
 #include <linux/delay.h>
 #include <linux/firmware.h>
 #include <linux/device.h>
@@ -396,7 +397,7 @@ static void aie_free_iova(struct mtk_aie_dev *fd, struct imem_buf_info *bufinfo)
 static void aie_free_va(struct mtk_aie_dev *fd, struct imem_buf_info *bufinfo)
 {
 	if (bufinfo->va) {
-		dma_buf_vunmap(bufinfo->dmabuf, bufinfo->va);
+		mtk_dma_buf_vunmap(bufinfo->dmabuf, bufinfo->va);
 		bufinfo->va = NULL;
 	}
 }
@@ -460,7 +461,7 @@ unsigned long long aie_get_sec_iova(struct mtk_aie_dev *fd, struct dma_buf *my_d
 
 void *aie_get_va(struct mtk_aie_dev *fd, struct dma_buf *my_dma_buf)
 {
-	void *buf_ptr = dma_buf_vmap(my_dma_buf);
+	void *buf_ptr = mtk_dma_buf_vmap(my_dma_buf);
 
 	if (!buf_ptr) {
 		dev_info(fd->dev, "map failed\n");

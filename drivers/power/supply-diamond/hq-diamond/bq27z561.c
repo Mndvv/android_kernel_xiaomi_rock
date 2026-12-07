@@ -2902,9 +2902,10 @@ static int bq27z561_init_iio_psy(struct bq_fg_chip *chip)
 
 
 
-static int bq_fg_probe(struct i2c_client *client,
-				const struct i2c_device_id *id)
+static int bq_fg_probe(struct i2c_client *client)
 {
+	const struct i2c_device_id *id =
+		i2c_match_id(bq_fg_driver.id_table, client);
 	int ret;
 	struct bq_fg_chip *bq;
 	u8 *regs;

@@ -473,8 +473,7 @@ static int pi3dpx1205a_pinctrl(struct pi3dpx1205a *pi3dpx)
 	return ret;
 }
 
-static int pi3dpx1205a_probe(struct i2c_client *client,
-				const struct i2c_device_id *id)
+static int pi3dpx1205a_probe(struct i2c_client *client)
 {
 	struct device *dev = &client->dev;
 	struct typec_switch_desc sw_desc;

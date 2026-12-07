@@ -4,6 +4,7 @@
  */
 
 #include "jpeg_dma_buf.h"
+#include <linux/mtk_dma_buf_66.h>
 #include "jpeg_drv.h"
 
 extern int jpg_dbg_level;
@@ -72,7 +73,7 @@ void* jpg_dmabuf_vmap(struct dma_buf *dbuf)
 {
 	void *buf_ptr;
 
-	buf_ptr = dma_buf_vmap(dbuf);
+	buf_ptr = mtk_dma_buf_vmap(dbuf);
 	if (!buf_ptr) {
 		JPEG_LOG(0, "map failed");
 		return NULL;
@@ -83,7 +84,7 @@ void* jpg_dmabuf_vmap(struct dma_buf *dbuf)
 
 void jpg_dmabuf_vunmap(struct dma_buf *dbuf, void* buf_ptr)
 {
-	dma_buf_vunmap(dbuf, buf_ptr);
+	mtk_dma_buf_vunmap(dbuf, buf_ptr);
 }
 
 struct dma_buf *jpg_dmabuf_alloc(size_t size, size_t align, unsigned int flags)
