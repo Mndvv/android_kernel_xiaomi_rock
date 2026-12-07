@@ -726,3 +726,11 @@ CONFIG_SHADOW_CALL_STACK=y
 # Vendor init annotations cross section boundaries (6.6 modpost made
 # this fatal); downstream vendor trees ship it downgraded to a warning.
 CONFIG_SECTION_MISMATCH_WARN_ONLY=y
+
+# rpmb-mtk.ko needs the MicroTrust MobiCore mc_* API; that driver is
+# not part of this tree (no drivers/tee/gud sources), so the module
+# cannot link. Keys fall back to the TEE path once gud is ported.
+# CONFIG_RPMB is not set
+
+# DRM v2 helpers and the TI LMU high-brightness hooks the DSI driver uses.
+CONFIG_TOUCHSCREEN_NT36672C=m

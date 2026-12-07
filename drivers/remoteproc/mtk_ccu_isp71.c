@@ -817,7 +817,12 @@ static int mtk_ccu_probe(struct platform_device *pdev)
 		}
 		of_node_put(smi_node);
 
-		mtk_smi_add_device_link(ccu->dev, &smi_pdev->dev);
+		/* 6.6 has no vendor mtk_smi_add_device_link(); a device link
+		 * expresses the same CCU -> SMI runtime-PM ordering.
+		 */
+		device_link_add(ccu->dev, &smi_pdev->dev,
+				DL_FLAG_STATELESS | DL_FLAG_PM_RUNTIME |
+				DL_FLAG_AUTOREMOVE_CONSUMER);
 	}
 	pm_runtime_enable(ccu->dev);
 

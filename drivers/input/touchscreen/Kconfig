@@ -1434,3 +1434,11 @@ config TOUCHSCREEN_XIAOMI_TOUCHFEATURE
 
 	  To compile this driver as a module, choose M here:
 #L19A code for HQ-194810  by gaoxue at 2022/5/10 end
+
+config TOUCHSCREEN_NT36672C
+	tristate "Novatek NT36672C touchscreen"
+	depends on I2C
+	help
+	  Say Y here to enable the Novatek NT36xxx touchscreen driver used on
+	  this device; it also provides the gesture/TP notifier API that the
+	  NT36672C panel driver links against.

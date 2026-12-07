@@ -44,5 +44,5 @@ obj-$(CONFIG_XLNX_R5_REMOTEPROC)	+= xlnx_r5_remoteproc.o
 mtk_ccd_remoteproc-objs			:= mtk_ccd.o mtk_ccd_mem.o
 mtk_ccu-objs += mtk_ccu_isp71.o mtk_ccu_common.o mtk_ccu_ipi.o
 obj-$(CONFIG_MTK_CCU_RPROC) += mtk_ccu.o
-ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/ \
+ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/mtk-interconnect/ \

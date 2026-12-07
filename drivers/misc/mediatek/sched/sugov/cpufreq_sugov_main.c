@@ -303,6 +303,11 @@ static unsigned long sugov_mtk_cpu_util(int cpu, unsigned long util_cfs,
 
 	return min(max, util);
 }
+unsigned long mtk_cpu_util(int cpu, unsigned long util_cfs, unsigned long max,
+			   enum schedutil_type type, struct task_struct *p)
+{
+	return sugov_mtk_cpu_util(cpu, util_cfs, max, type, p);
+}
 EXPORT_SYMBOL(mtk_cpu_util);
 
 DEFINE_PER_CPU(int, cpufreq_idle_cpu);
