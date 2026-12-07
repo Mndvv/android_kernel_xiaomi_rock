@@ -347,7 +347,7 @@ EXPORT_SYMBOL_GPL(mtk_battery_class_set_property);
 
 static int __init mtk_battery_class_init(void)
 {
-    mtk_battery_class = class_create(THIS_MODULE, "mtk-battery");
+    mtk_battery_class = class_create("mtk-battery");
     if (IS_ERR(mtk_battery_class))
         return PTR_ERR(mtk_battery_class);
 

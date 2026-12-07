@@ -19,3 +19,4 @@ obj-$(CONFIG_MTK_SCPSYS) += mtk-scpsys-mt6789.o mtk-scpsys-bringup.o
 obj-$(CONFIG_MTK_SCPSYS) += mtk-scpsys-mt6833.o mtk-scpsys-bringup.o
 obj-$(CONFIG_MTK_MMDVFS) += mtk-mmdvfs.o
 obj-$(CONFIG_MTK_SOCINFO) += mtk-socinfo.o
+ccflags-y += -I$(srctree)/drivers/misc/mediatek/cmdq/mailbox

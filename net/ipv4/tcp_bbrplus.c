@@ -159,7 +159,7 @@ static void bbr_drain_to_target_cycling(struct sock *sk,
 
 	if (elapsed_us > bbr->cycle_len * bbr->min_rtt_us) {
 		bbr->cycle_mstamp = tp->delivered_mstamp;
-		bbr->cycle_len = CYCLE_LEN - prandom_u32_max(bbr_cycle_rand);
+		bbr->cycle_len = CYCLE_LEN - get_random_u32_below(bbr_cycle_rand);
 		bbr_set_cycle_idx(sk, BBR_BW_PROBE_UP);
 		return;
 	}
@@ -471,7 +471,7 @@ static void bbr_reset_probe_bw_mode(struct sock *sk)
 	bbr->mode = BBR_PROBE_BW;
 	bbr->pacing_gain = BBR_UNIT;
 	bbr->cwnd_gain = bbr_cwnd_gain;
-	bbr->cycle_idx = CYCLE_LEN - 1 - prandom_u32_max(bbr_cycle_rand);
+	bbr->cycle_idx = CYCLE_LEN - 1 - get_random_u32_below(bbr_cycle_rand);
 	bbr_advance_cycle_phase(sk);
 }
 

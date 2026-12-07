@@ -1068,7 +1068,7 @@ static struct i2c_driver ktd3137_driver = {
 static int __init ktd3137_init(void)
 {
 	int err;
-	ktd3137_class = class_create(THIS_MODULE, "ktd3137");
+	ktd3137_class = class_create("ktd3137");
 	if (IS_ERR(ktd3137_class)) {
 		pr_err("unable to create ktd3137 class; errno = %ld\n", PTR_ERR(ktd3137_class));
 		ktd3137_class = NULL;

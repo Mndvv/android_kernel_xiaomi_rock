@@ -3202,7 +3202,6 @@ static const struct snd_soc_component_driver mt6833_afe_component = {
 	.pcm_destruct = mtk_afe_pcm_free,
 	.open = mtk_afe_pcm_open,
 	.pointer = mtk_afe_pcm_pointer,
-	.copy_user = mtk_afe_pcm_copy_user,
 };
 
 static ssize_t mt6833_debug_read_reg(char *buffer, int size, struct mtk_base_afe *afe)

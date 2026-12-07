@@ -2710,9 +2710,9 @@ static struct snd_soc_dai_driver tfa98xx_dai[] = {
 			.formats = TFA98XX_FORMATS,
 		},
 		.ops = &tfa98xx_dai_ops,
-		/*.symmetric_rates = 1,*/
+		/*.symmetric_rate = 1,*/
 		/*.symmetric_channels = 1,*/
-		/*.symmetric_samplebits = 1,*/
+		/*.symmetric_sample_bits = 1,*/
 	},
 };
 
@@ -2955,8 +2955,7 @@ inline void tfa98xx_initialize_staic_variant(void)
 	g_tfa98xx_firmware_status = 0;
 }
 
-int tfa98xx_i2c_probe(struct i2c_client *i2c,
-	const struct i2c_device_id *id)
+int tfa98xx_i2c_probe(struct i2c_client *i2c)
 {
 	struct snd_soc_dai_driver *dai;
 	struct tfa98xx *tfa98xx;
@@ -3189,7 +3188,7 @@ int tfa98xx_i2c_probe(struct i2c_client *i2c,
 }
 EXPORT_SYMBOL(tfa98xx_i2c_probe);
 
-int tfa98xx_i2c_remove(struct i2c_client *i2c)
+void tfa98xx_i2c_remove(struct i2c_client *i2c)
 {
 	struct tfa98xx *tfa98xx = i2c_get_clientdata(i2c);
 
@@ -3211,9 +3210,9 @@ int tfa98xx_i2c_remove(struct i2c_client *i2c)
 	snd_soc_unregister_component(&i2c->dev);
 
 	if (gpio_is_valid(tfa98xx->irq_gpio))
-		devm_gpio_free(&i2c->dev, tfa98xx->irq_gpio);
+		gpio_free(tfa98xx->irq_gpio);
 	if (gpio_is_valid(tfa98xx->reset_gpio))
-		devm_gpio_free(&i2c->dev, tfa98xx->reset_gpio);
+		gpio_free(tfa98xx->reset_gpio);
 
 	mutex_lock(&tfa98xx_mutex);
 	list_del(&tfa98xx->list);
@@ -3224,7 +3223,7 @@ int tfa98xx_i2c_remove(struct i2c_client *i2c)
 	}
 	mutex_unlock(&tfa98xx_mutex);
 
-	return 0;
+	return;
 }
 EXPORT_SYMBOL(tfa98xx_i2c_remove);
 

@@ -92,6 +92,6 @@ static struct i2c_driver tps68470_driver = {
 		   .name = "tps68470",
 		   .acpi_match_table = tps68470_acpi_ids,
 	},
-	.probe_new = tps68470_probe,
+	.probe = tps68470_probe,
 };
 builtin_i2c_driver(tps68470_driver);

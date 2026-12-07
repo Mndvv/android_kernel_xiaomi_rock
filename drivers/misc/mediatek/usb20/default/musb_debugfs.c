@@ -129,7 +129,7 @@ static int musb_regdump_show(struct seq_file *s, void *unused)
 
 static int musb_regdump_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, musb_regdump_show, PDE_DATA(inode));
+	return single_open(file, musb_regdump_show, pde_data(inode));
 }
 
 static int musb_test_mode_show(struct seq_file *s, void *unused)
@@ -175,7 +175,7 @@ static const struct proc_ops musb_regdump_fops = {
 
 static int musb_test_mode_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, musb_test_mode_show, PDE_DATA(inode));
+	return single_open(file, musb_test_mode_show, pde_data(inode));
 }
 
 void musbdebugfs_otg_write_fifo(u16 len, u8 *buf, struct musb *mtk_musb)
@@ -392,7 +392,7 @@ static int musb_regw_show(struct seq_file *s, void *unused)
 
 static int musb_regw_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, musb_regw_show, PDE_DATA(inode));
+	return single_open(file, musb_regw_show, pde_data(inode));
 }
 
 static ssize_t musb_regw_mode_write
@@ -476,7 +476,7 @@ static int musb_regr_show(struct seq_file *s, void *unused)
 
 static int musb_regr_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, musb_regr_show, PDE_DATA(inode));
+	return single_open(file, musb_regr_show, pde_data(inode));
 }
 
 static ssize_t musb_regr_mode_write(struct file *file,
@@ -548,7 +548,7 @@ static int musb_speed_show(struct seq_file *s, void *unused)
 
 static int musb_speed_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, musb_speed_show, PDE_DATA(inode));
+	return single_open(file, musb_speed_show, pde_data(inode));
 }
 
 static ssize_t musb_speed_write(struct file *file,
@@ -667,7 +667,7 @@ static int musb_mode_show(struct seq_file *sf, void *unused)
 
 static int musb_mode_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, musb_mode_show, PDE_DATA(inode));
+	return single_open(file, musb_mode_show, pde_data(inode));
 }
 
 static ssize_t musb_mode_write(struct file *file, const char __user *ubuf,
@@ -717,7 +717,7 @@ static int musb_vbus_show(struct seq_file *sf, void *unused)
 
 static int musb_vbus_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, musb_vbus_show, PDE_DATA(inode));
+	return single_open(file, musb_vbus_show, pde_data(inode));
 }
 
 static ssize_t musb_vbus_write(struct file *file, const char __user *ubuf,

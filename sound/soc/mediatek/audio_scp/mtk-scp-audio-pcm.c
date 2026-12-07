@@ -1088,7 +1088,7 @@ static int mtk_scp_audio_pcm_copy_ul(struct snd_pcm_substream *substream,
 	return ret;
 }
 
-static int mtk_scp_audio_pcm_copy(struct snd_soc_component *component,
+static int __maybe_unused mtk_scp_audio_pcm_copy(struct snd_soc_component *component,
 		struct snd_pcm_substream *substream, int channel,
 		snd_pcm_uframes_t pos, void __user *buf,
 		unsigned long bytes)
@@ -1546,7 +1546,6 @@ const struct snd_soc_component_driver mtk_scp_audio_pcm_platform = {
 	.prepare = mtk_scp_audio_pcm_hw_prepare,
 	.trigger = mtk_scp_audio_pcm_hw_trigger,
 	.pointer = mtk_scp_audiohw_pcm_pointer,
-	.copy_user = mtk_scp_audio_pcm_copy,
 };
 EXPORT_SYMBOL_GPL(mtk_scp_audio_pcm_platform);
 

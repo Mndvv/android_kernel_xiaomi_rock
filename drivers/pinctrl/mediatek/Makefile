@@ -36,7 +36,6 @@ obj-$(CONFIG_PINCTRL_MT8127)	+= pinctrl-mt8127.o
 obj-$(CONFIG_PINCTRL_MT6765)	+= pinctrl-mt6765.o
 obj-$(CONFIG_PINCTRL_MT6779)	+= pinctrl-mt6779.o
 obj-$(CONFIG_PINCTRL_MT6797)	+= pinctrl-mt6797.o
-endif
 ifneq ($(wildcard $(srctree)/$(src)/pinctrl-mt6789.c),)
 obj-$(CONFIG_PINCTRL_MT6789)	+= pinctrl-mt6789.o
 endif

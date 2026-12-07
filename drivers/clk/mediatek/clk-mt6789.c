@@ -17,6 +17,7 @@
 #include "clk-mtk.h"
 #include "clk-mux.h"
 #include "clk-gate.h"
+#include "clk-pll.h"
 
 #include <dt-bindings/clock/mt6789-clk.h>
 
@@ -1654,7 +1655,7 @@ static int clk_mt6789_pll_registration(enum subsys_id id,
 		struct platform_device *pdev,
 		int num_plls)
 {
-	struct clk_onecell_data *clk_data;
+	struct clk_hw_onecell_data *clk_data;
 	int r;
 	struct device_node *node = pdev->dev.of_node;
 
@@ -1681,7 +1682,7 @@ static int clk_mt6789_pll_registration(enum subsys_id id,
 	mtk_clk_register_plls(node, plls, num_plls,
 			clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
+	r = of_clk_add_hw_provider(node, of_clk_hw_onecell_get, clk_data);
 
 	if (r)
 		pr_err("%s(): could not register clock provider: %d\n",
@@ -1705,7 +1706,7 @@ static int clk_mt6789_apmixed_probe(struct platform_device *pdev)
 
 static int clk_mt6789_top_probe(struct platform_device *pdev)
 {
-	struct clk_onecell_data *clk_data;
+	struct clk_hw_onecell_data *clk_data;
 	int r;
 	struct device_node *node = pdev->dev.of_node;
 
@@ -1727,13 +1728,13 @@ static int clk_mt6789_top_probe(struct platform_device *pdev)
 	mtk_clk_register_factors(top_divs, ARRAY_SIZE(top_divs),
 			clk_data);
 
-	mtk_clk_register_muxes(top_muxes, ARRAY_SIZE(top_muxes), node,
+	mtk_clk_register_muxes(&pdev->dev, top_muxes, ARRAY_SIZE(top_muxes), node,
 			&mt6789_clk_lock, clk_data);
 
-	mtk_clk_register_composites(top_composites, ARRAY_SIZE(top_composites),
+	mtk_clk_register_composites(&pdev->dev, top_composites, ARRAY_SIZE(top_composites),
 			base, &mt6789_clk_lock, clk_data);
 
-	r = of_clk_add_provider(node, of_clk_src_onecell_get, clk_data);
+	r = of_clk_add_hw_provider(node, of_clk_hw_onecell_get, clk_data);
 
 	if (r)
 		pr_err("%s(): could not register clock provider: %d\n",

@@ -73,7 +73,7 @@ static int __init mi_memory_sysfs_init(void)
 
 	mi_memory = kzalloc(sizeof(struct memory_info), GFP_KERNEL);
 
-	mi_memory->mem_class = class_create(THIS_MODULE, MI_MEMORY_CLASS);
+	mi_memory->mem_class = class_create(MI_MEMORY_CLASS);
 	if (IS_ERR(mi_memory->mem_class)) {
 		ret = PTR_ERR(mi_memory->mem_class);
 		pr_err("%s: mi memory info class creation failed (err = %d)\n", __func__, ret);

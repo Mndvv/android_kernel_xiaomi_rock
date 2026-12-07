@@ -209,7 +209,7 @@ static int sec_init(struct platform_device *dev)
 		return ret;
 	}
 
-	sec_class = class_create(THIS_MODULE, SEC_DEV_NAME);
+	sec_class = class_create(SEC_DEV_NAME);
 	if (sec_class == NULL) {
 		pr_notice("[%s] Create class failed(0x%x)\n",
 			  SEC_DEV_NAME,

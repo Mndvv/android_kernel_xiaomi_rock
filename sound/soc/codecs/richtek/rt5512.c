@@ -1065,7 +1065,6 @@ static inline int rt5512_component_register(struct rt5512_chip *chip)
 
 int rt5512_i2c_probe(struct i2c_client *client)
 {
-	const struct i2c_device_id *id = i2c_client_get_device_id(client);
 
 	struct rt5512_chip *chip = NULL;
 	int ret = 0;

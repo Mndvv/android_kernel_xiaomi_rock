@@ -130,3 +130,5 @@ obj-$(CONFIG_LEDS_MTK_PWM)		+= leds-mtk-pwm.o
 obj-$(CONFIG_LEDS_MTK_DISP)		+= leds-mtk-disp.o
 obj-$(CONFIG_KTD3136_SUPPORT) += ktd3136_bl.o
 lm3697_bl-y += ti-lmu-backlight-core.o ti-lmu-backlight-data.o
+subdir-ccflags-y += -I$(srctree)/drivers/misc/mediatek/flashlight
+subdir-ccflags-y += -I$(srctree)/drivers/power/supply-$(BUILD_TARGET_PRODUCT)

@@ -1574,7 +1574,7 @@ static int hf_manager_proc_show(struct seq_file *m, void *v)
 
 static int hf_manager_proc_open(struct inode *inode, struct file *filp)
 {
-	return single_open(filp, hf_manager_proc_show, PDE_DATA(inode));
+	return single_open(filp, hf_manager_proc_show, pde_data(inode));
 }
 
 static const struct proc_ops hf_manager_proc_fops = {
@@ -1599,7 +1599,7 @@ static int __init hf_manager_init(void)
 		goto err_exit;
 	}
 
-	hf_manager_class = class_create(THIS_MODULE, "hf_manager");
+	hf_manager_class = class_create("hf_manager");
 	if (IS_ERR(hf_manager_class)) {
 		pr_err("Failed to create class\n");
 		ret = PTR_ERR(hf_manager_class);

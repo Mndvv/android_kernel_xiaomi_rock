@@ -73,5 +73,4 @@ ifeq ($(CONFIG_BPF_JIT),y)
 obj-$(CONFIG_BPF_SYSCALL) += bpf_tcp_ca.o
 endif
 
-tcp_offload.o datagram.o raw.o udp.o udplite.o \
 obj-$(CONFIG_TCP_CONG_BBRPLUS) += tcp_bbrplus.o

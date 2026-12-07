@@ -1382,7 +1382,7 @@ static struct i2c_driver imgsensor_i2c_driver = {
 		.pm = &imgsensor_pm_ops,
 #endif
 	},
-	.probe_new = imgsensor_probe,
+	.probe = imgsensor_probe,
 	.remove = imgsensor_remove,
 	.id_table = imgsensor_id,
 };

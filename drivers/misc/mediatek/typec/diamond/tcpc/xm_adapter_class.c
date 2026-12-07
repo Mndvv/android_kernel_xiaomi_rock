@@ -786,7 +786,7 @@ static void __exit adapter_class_exit(void)
 
 static int __init adapter_class_init(void)
 {
-	adapter_class = class_create(THIS_MODULE, "Charging_Adapter");
+	adapter_class = class_create("Charging_Adapter");
 	if (IS_ERR(adapter_class)) {
 		class_err("Unable to create Charging Adapter class; errno = %ld\n",
 			PTR_ERR(adapter_class));

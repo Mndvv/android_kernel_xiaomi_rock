@@ -7,7 +7,7 @@
 #include <drm/drm_crtc_helper.h>
 #include <drm/drm_probe_helper.h>
 #include <drm/drm_gem.h>
-#include <drm/drm_gem_cma_helper.h>
+#include <drm/drm_gem_dma_helper.h>
 #include <drm/drm_fourcc.h>
 #include <drm/drm_drv.h>
 #include <drm/drm_vblank.h>
@@ -4890,7 +4890,7 @@ static struct drm_driver mtk_drm_driver = {
 	/* .get_vblank_counter = drm_vblank_no_hw_counter, */
 
 	.gem_free_object_unlocked = mtk_drm_gem_free_object,
-	.gem_vm_ops = &drm_gem_cma_vm_ops,
+	.gem_vm_ops = &drm_gem_dma_vm_ops,
 	.dumb_create = mtk_drm_gem_dumb_create,
 	.dumb_map_offset = mtk_drm_gem_dumb_map_offset,
 	.dumb_destroy = drm_gem_dumb_destroy,

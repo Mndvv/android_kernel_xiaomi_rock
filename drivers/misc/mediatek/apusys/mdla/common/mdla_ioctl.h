@@ -6,7 +6,7 @@
 #ifndef __MDLA_IOCTL__
 #define __MDLA_IOCTL__
 
-#include <stdbool.h>
+#include <linux/stdbool.h>
 #include <linux/ioctl.h>
 #include <linux/types.h>
 #ifndef __KERNEL__

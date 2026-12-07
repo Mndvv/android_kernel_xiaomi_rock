@@ -301,7 +301,7 @@ static int ccd_regcdev(struct mtk_ccd *ccd)
 	}
 
 	/* Create class register */
-	ccd->ccd_class = class_create(THIS_MODULE, "mtk_ccd");
+	ccd->ccd_class = class_create("mtk_ccd");
 	if (IS_ERR(ccd->ccd_class)) {
 		ret = PTR_ERR(ccd->ccd_class);
 		pr_debug("Unable to create class, err = %d\n", ret);

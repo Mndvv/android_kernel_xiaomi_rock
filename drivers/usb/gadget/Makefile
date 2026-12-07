@@ -11,3 +11,4 @@ libcomposite-y			+= composite.o functions.o configfs.o u_f.o
 libcomposite-$(CONFIG_ANDROID_USB_CONFIGFS_UEVENT) += android_configfs_uevent.o
 
 obj-$(CONFIG_USB_GADGET)	+= udc/ function/ legacy/
+ccflags-y				+= -I$(srctree)/drivers/usb/gadget/udc

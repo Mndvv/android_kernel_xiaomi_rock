@@ -119,3 +119,7 @@ obj-$(CONFIG_MMC_SDHCI_CNS3XXX)		+= sdhci-cns3xxx.o
 obj-$(CONFIG_MMC_MTK_PRO)		+= mtk-mmc.o
 obj-$(CONFIG_MMC_AUTOK)			+= mtk-mmc-autok.o
 obj-$(CONFIG_MMC_DEBUG)			+= mtk-mmc-dbg.o
+ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/
+ccflags-y += -I$(srctree)/drivers/misc/mediatek/blocktag/
+ccflags-y += -I$(srctree)/drivers/scsi/ufs/
+ccflags-y += -I$(srctree)/drivers/char/rpmb/

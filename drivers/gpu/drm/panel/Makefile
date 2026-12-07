@@ -121,14 +121,22 @@ obj-$(CONFIG_DRM_PANEL_NT37801_MSYNC2_RTE) += panel-nt37801-msync2-rte.o
 obj-$(CONFIG_DRM_PANEL_M6_36_02_0A_DSC_VDO) += panel-m6-36-02-0a-dsc-vdo.o
 obj-$(CONFIG_DRM_PANEL_M6_42_0D_0B_DSC_VDO) += panel-m6-42-0d-0b-dsc-vdo.o
 mediatek-drm-gateic-y := mtk_drm_panel_i2c.o \
-mtk_drm_gateic_rt4801h.o \
-mtk_drm_gateic_rt4831a.o \
-mtk_drm_gateic.o
-mtk_drm_panel_helper.o \
-mtk_drm_panel_helper_dbi.o \
-mtk_drm_panel_helper_dpi.o \
-mtk_drm_panel_helper_dsi.o \
-mtk_drm_panel_drv_dbi.o \
-mtk_drm_panel_drv_dpi.o \
-mtk_drm_panel_drv_dsi.o \
-mtk_drm_panel_drv.o
+		  mtk_drm_gateic_rt4801h.o \
+		  mtk_drm_gateic_rt4831a.o \
+		  mtk_drm_gateic.o
+
+mediatek-drm-panel-drv-y :=  \
+		  mtk_round_corner/mtk_drm_rc.o \
+		  mtk_drm_panel_helper.o \
+		  mtk_drm_panel_helper_dbi.o \
+		  mtk_drm_panel_helper_dpi.o \
+		  mtk_drm_panel_helper_dsi.o \
+		  mtk_drm_panel_drv_dbi.o \
+		  mtk_drm_panel_drv_dpi.o \
+		  mtk_drm_panel_drv_dsi.o \
+		  mtk_drm_panel_drv.o
+
+obj-$(CONFIG_DRM_MEDIATEK_PANEL) += mediatek-drm-gateic.o
+obj-$(CONFIG_DRM_MEDIATEK_PANEL) += mediatek-drm-panel-drv.o
+ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat
+ccflags-$(CONFIG_DRM_MEDIATEK_PANEL) += -I$(srctree)/drivers/leds/

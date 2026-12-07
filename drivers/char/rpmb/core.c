@@ -304,7 +304,6 @@ struct class rpmb_class = {
 #else
 	.name = "rpmb",
 #endif
-	.owner = THIS_MODULE,
 	.dev_release = rpmb_dev_release,
 };
 EXPORT_SYMBOL(rpmb_class);

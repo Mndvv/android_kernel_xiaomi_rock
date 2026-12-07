@@ -1051,6 +1051,17 @@ include-$(CONFIG_RANDSTRUCT)	+= scripts/Makefile.randstruct
 include-$(CONFIG_AUTOFDO_CLANG)	+= scripts/Makefile.autofdo
 include-$(CONFIG_GCC_PLUGINS)	+= scripts/Makefile.gcc-plugins
 
+# =============PROJECT==================================
+KRN_PROJECT = $(shell echo $(BUILD_TARGET_PRODUCT) | tr a-z A-Z)
+
+ifneq ($(strip $(KRN_PROJECT)), )
+KBUILD_CFLAGS += -DPROJECT_$(KRN_PROJECT)
+else
+KBUILD_CFLAGS += -DPROJECT_DEFAULT
+export BUILD_TARGET_PRODUCT=default
+endif
+# =============PROJECT==================================
+
 include $(addprefix $(srctree)/, $(include-y))
 
 # scripts/Makefile.gcc-plugins is intentionally included last.

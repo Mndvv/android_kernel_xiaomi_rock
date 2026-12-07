@@ -22,6 +22,7 @@
  *   Anny.Hu(mtk80401)
  *
  ****************************************************************************/
+#include <net/netdev_rx_queue.h>
 #include <linux/netdevice.h>
 #include <linux/ip.h>
 #include <linux/tcp.h>

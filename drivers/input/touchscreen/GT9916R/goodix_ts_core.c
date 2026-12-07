@@ -959,7 +959,7 @@ exit:
 static int rawdata_proc_open(struct inode *inode, struct file *file)
 {
 	return single_open_size(file, rawdata_proc_show,
-			PDE_DATA(inode), PAGE_SIZE * 10);
+			pde_data(inode), PAGE_SIZE * 10);
 }
 
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 6, 0))
@@ -2900,7 +2900,7 @@ static int goodix_ts_probe(struct platform_device *pdev)
 #if IS_ENABLED(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE)
 		core_data->goodix_tp_class = get_xiaomi_touch_class();
 	#else
-		core_data->goodix_tp_class = class_create(THIS_MODULE, "touch");
+		core_data->goodix_tp_class = class_create("touch");
 	#endif
 		if (core_data->goodix_tp_class) {
 			core_data->goodix_touch_dev = device_create(core_data->goodix_tp_class, NULL, 0x38, core_data, "tp_dev");

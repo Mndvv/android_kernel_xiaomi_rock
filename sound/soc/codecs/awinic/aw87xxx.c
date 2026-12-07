@@ -1244,7 +1244,6 @@ static struct aw87xxx *aw87xxx_malloc_init(struct i2c_client *client)
 
 static int aw87xxx_i2c_probe(struct i2c_client *client)
 {
-	const struct i2c_device_id *id = i2c_client_get_device_id(client);
 
 	struct device_node *dev_node = client->dev.of_node;
 	struct aw87xxx *aw87xxx = NULL;

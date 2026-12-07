@@ -171,7 +171,7 @@ static int __init create_sysfs(void)
 	int ret;
 
 	/* create class (device model) */
-	huaqin_class = class_create(THIS_MODULE, HUAQIN_CLASS_NAME);
+	huaqin_class = class_create(HUAQIN_CLASS_NAME);
 	if (IS_ERR(huaqin_class)) {
 		pr_err("%s fail to create class\n", __func__);
 		return -1;

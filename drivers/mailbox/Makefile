@@ -64,3 +64,4 @@ obj-$(CONFIG_QCOM_IPCC)		+= qcom-ipcc.o
 obj-$(CONFIG_APPLE_MAILBOX)	+= apple-mailbox.o
 
 obj-$(CONFIG_MTK_TINYSYS_MBOX)    += mtk-mbox-mailbox.o
+ccflags-y += -I$(srctree)/drivers/misc/mediatek/cmdq/mailbox

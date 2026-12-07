@@ -462,7 +462,7 @@ static int usb_cc_smt_procfs_show(struct seq_file *s, void *unused)
 
 static int usb_cc_smt_procfs_open(struct inode *inode, struct file *file)
 {
-	return single_open(file, usb_cc_smt_procfs_show, PDE_DATA(inode));
+	return single_open(file, usb_cc_smt_procfs_show, pde_data(inode));
 }
 
 static const struct  proc_ops usb_cc_smt_procfs_fops = {

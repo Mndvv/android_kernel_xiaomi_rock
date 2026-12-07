@@ -2103,7 +2103,6 @@ static int sia81xx_i2c_probe(
 static void sia81xx_i2c_remove(
 	struct i2c_client *client)
 {
-	int ret = 0;
 	sia81xx_dev_t *sia81xx = NULL;
 
 	pr_info("[ info][%s] %s: remove \r\n", LOG_FLAG, __func__);
