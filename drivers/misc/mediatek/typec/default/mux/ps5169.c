@@ -15,6 +15,7 @@
 
 #if IS_ENABLED(CONFIG_MTK_USB_TYPEC_MUX)
 #include "mux_switch.h"
+#include <linux/pinctrl/consumer.h>
 #endif
 
 struct ps5169 {

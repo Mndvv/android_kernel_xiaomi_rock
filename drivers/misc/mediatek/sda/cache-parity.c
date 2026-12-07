@@ -22,6 +22,7 @@
 #include <linux/sched/clock.h>
 #include <linux/workqueue.h>
 #include <mt-plat/aee.h>
+#include <linux/cpu.h>
 
 #define ECC_UE_BIT			(0x1 << 29)
 #define ECC_CE_BIT			(0x3 << 24)

@@ -18,6 +18,7 @@
 #include "mtk_drm_assert.h"
 #include "mtk_drm_fbconsole.h"
 #include "mtk_drm_mmp.h"
+#include <drm/drm_fourcc.h>
 
 #define RGB888_To_RGB565(x)                                                    \
 	((((x)&0xF80000) >> 8) | (((x)&0x00FC00) >> 5) | (((x)&0x0000F8) >> 3))
@@ -29,7 +30,7 @@
 
 #define MTK_FB_ALIGNMENT 32
 
-static DEFINE_SEMAPHORE(dal_sem);
+static DEFINE_SEMAPHORE(dal_sem, 1);
 
 static inline int DAL_LOCK(void)
 {

@@ -33,6 +33,7 @@
 #endif
 
 #include "mtk-composite.h"
+#include <media/v4l2-async.h>
 
 /******************************************************************************
  * Definition

@@ -74,6 +74,7 @@
 
 #if IS_ENABLED(CONFIG_MTK_DEVINFO)
 #include <linux/nvmem-consumer.h>
+#include <drm/drm_framebuffer.h>
 #endif
 
 #define DRIVER_NAME "mediatek"

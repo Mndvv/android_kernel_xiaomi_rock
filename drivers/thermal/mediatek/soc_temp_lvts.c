@@ -1456,7 +1456,7 @@ static int lvts_register_thermal_zones(struct lvts_data *lvts_data)
 		lvts_tz->id = i;
 		lvts_tz->lvts_data = lvts_data;
 
-		tzdev = devm_thermal_zone_of_sensor_register(dev, lvts_tz->id,
+		tzdev = devm_thermal_of_zone_register(dev, lvts_tz->id,
 				lvts_tz, &soc_temp_lvts_ops);
 
 		if (IS_ERR(tzdev)) {

@@ -4,6 +4,7 @@
  */
 
 #include "mclk.h"
+#include <linux/pinctrl/consumer.h>
 struct MCLK_PINCTRL_NAMES mclk_pinctrl[MCLK_STATE_MAX_NUM] = {
 	{"off"},
 	{"2mA"},

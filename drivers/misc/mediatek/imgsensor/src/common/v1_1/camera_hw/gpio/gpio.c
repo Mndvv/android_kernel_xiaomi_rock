@@ -5,6 +5,7 @@
 
 #include "gpio.h"
 #include "platform_common.h"
+#include <linux/pinctrl/consumer.h>
 
 struct GPIO_PINCTRL gpio_pinctrl_list_cam[
 			GPIO_CTRL_STATE_MAX_NUM_CAM] = {

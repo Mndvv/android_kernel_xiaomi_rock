@@ -24,6 +24,7 @@
 
 #include "jpeg_drv.h"
 #include "jpeg_drv_reg.h"
+#include <linux/compat.h>
 
 #define JPEG_DEVNAME "mtk_jpeg"
 

@@ -398,7 +398,7 @@ static int board_ntc_probe(struct platform_device *pdev)
 	if (!IS_ERR(tia_reg))
 		ntc_info->dbg_reg = tia_reg;
 
-	tz_dev = devm_thermal_zone_of_sensor_register(
+	tz_dev = devm_thermal_of_zone_register(
 			&pdev->dev, 0, ntc_info, &board_ntc_ops);
 	if (IS_ERR(tz_dev)) {
 		ret = PTR_ERR(tz_dev);

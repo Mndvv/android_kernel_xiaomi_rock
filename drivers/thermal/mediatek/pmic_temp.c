@@ -161,7 +161,7 @@ static int pmic_register_thermal_zones(struct pmic_temp_info *pmic_info)
 
 		pmic_tz->tz_id = i;
 		pmic_tz->pmic_tz_info = pmic_info;
-		tzdev = devm_thermal_zone_of_sensor_register(dev, pmic_tz->tz_id,
+		tzdev = devm_thermal_of_zone_register(dev, pmic_tz->tz_id,
 				pmic_tz, &pmic_temp_ops);
 
 		if (IS_ERR(tzdev)) {

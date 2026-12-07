@@ -26,6 +26,7 @@
 #include "mtk_drm_graphics_base.h"
 
 #include <soc/mediatek/mmqos.h>
+#include <drm/drm_fourcc.h>
 
 static struct layering_rule_ops l_rule_ops;
 static struct layering_rule_info_t l_rule_info;

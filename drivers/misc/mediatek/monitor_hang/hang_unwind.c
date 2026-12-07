@@ -7,6 +7,7 @@
 #endif
 #include <asm/stacktrace.h>
 #include "hang_unwind.h"
+#include <linux/stacktrace.h>
 
 
 unsigned int hang_kernel_trace(struct task_struct *tsk,

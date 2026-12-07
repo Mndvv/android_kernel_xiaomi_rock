@@ -38,6 +38,7 @@
 #include "ccci_port.h"
 #include "port_proxy.h"
 #include "port_udc.h"
+#include <linux/sched/clock.h>
 #define TAG PORT
 #define CCCI_DEV_NAME "ccci"
 

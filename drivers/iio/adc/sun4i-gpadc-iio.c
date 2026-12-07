@@ -558,7 +558,7 @@ static int sun4i_gpadc_probe_mfd(struct platform_device *pdev,
 		 * for A10, A13 and A31 SoCs. Therefore, the resulting devices
 		 * of this driver do not have an of_node variable.
 		 * However, its parent (the MFD driver) has an of_node variable
-		 * and since devm_thermal_zone_of_sensor_register uses its first
+		 * and since devm_thermal_of_zone_register uses its first
 		 * argument to match the phandle defined in the node of the
 		 * thermal driver with the of_node of the device passed as first
 		 * argument and the third argument to call ops from

@@ -83,7 +83,7 @@ unsigned long cpu_util(int cpu)
 	util = READ_ONCE(cfs_rq->avg.util_avg);
 
 	if (sched_feat(UTIL_EST))
-		util = max(util, READ_ONCE(cfs_rq->avg.util_est.enqueued));
+		util = max(util, READ_ONCE(cfs_rq->avg.util_est));
 
 	return min_t(unsigned long, util, capacity_orig_of(cpu));
 }
@@ -110,11 +110,11 @@ static unsigned long cpu_util_next(int cpu, struct task_struct *p, int dst_cpu)
 		util += task_util(p);
 
 	if (sched_feat(UTIL_EST)) {
-		util_est = READ_ONCE(cfs_rq->avg.util_est.enqueued);
+		util_est = READ_ONCE(cfs_rq->avg.util_est);
 
 		/*
 		 * During wake-up, the task isn't enqueued yet and doesn't
-		 * appear in the cfs_rq->avg.util_est.enqueued of any rq,
+		 * appear in the cfs_rq->avg.util_est of any rq,
 		 * so just add it (if needed) to "simulate" what will be
 		 * cpu_util() after the task has been enqueued.
 		 */
@@ -134,7 +134,7 @@ static unsigned long cpu_util_next(int cpu, struct task_struct *p, int dst_cpu)
  * util_freq = READ_ONCE(cfs_rq->avg.util_avg);
  *
  * if (sched_feat(UTIL_EST)) {
- *	util_est = READ_ONCE(cfs_rq->avg.util_est.enqueued);
+ *	util_est = READ_ONCE(cfs_rq->avg.util_est);
  * }
  */
 static unsigned long mtk_cpu_util_next(int cpu, struct task_struct *p, int dst_cpu,
@@ -161,7 +161,7 @@ static unsigned long mtk_cpu_util_next(int cpu, struct task_struct *p, int dst_c
 
 		/*
 		 * During wake-up, the task isn't enqueued yet and doesn't
-		 * appear in the cfs_rq->avg.util_est.enqueued of any rq,
+		 * appear in the cfs_rq->avg.util_est of any rq,
 		 * so just add it (if needed) to "simulate" what will be
 		 * cpu_util() after the task has been enqueued.
 		 */
@@ -223,7 +223,7 @@ mtk_compute_energy(struct task_struct *p, int dst_cpu, struct perf_domain *pd)
 		unsigned long util_est = 0, util_freq = READ_ONCE(cfs_rq->avg.util_avg);
 
 		if (sched_feat(UTIL_EST))
-			util_est = READ_ONCE(cfs_rq->avg.util_est.enqueued);
+			util_est = READ_ONCE(cfs_rq->avg.util_est);
 
 		util_cfs_base = mtk_cpu_util_next(cpu, p, -1, util_freq, util_est,
 							&util_cfs_energy_base);

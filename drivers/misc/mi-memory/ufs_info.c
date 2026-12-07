@@ -200,56 +200,20 @@ static int _scsi_execute(struct scsi_device *sdev, const unsigned char *cmd,
 		 int timeout, int retries, u64 flags, req_flags_t rq_flags,
 		 int *resid)
 {
-	struct request *req;
-	struct scsi_request *rq;
-	int ret = DRIVER_ERROR << 24;
+	struct scsi_exec_args args = {
+		.sense = sense,
+		.sense_len = sense ? SCSI_SENSE_BUFFERSIZE : 0,
+		.sshdr = sshdr,
+		.req_flags = rq_flags & RQF_PM ? BLK_MQ_REQ_PM : 0,
+		.resid = resid,
+	};
+	int ret;
+	blk_opf_t opf = data_direction == DMA_TO_DEVICE ?
+		REQ_OP_SCSI_OUT : REQ_OP_SCSI_IN;
 
-	req = blk_get_request(sdev->request_queue,
-			data_direction == DMA_TO_DEVICE ?
-			REQ_OP_SCSI_OUT : REQ_OP_SCSI_IN,
-			rq_flags & RQF_PM ? BLK_MQ_REQ_PM : 0);
-	if (IS_ERR(req))
-		return ret;
-	rq = scsi_req(req);
-
-	if (bufflen &&	blk_rq_map_kern(sdev->request_queue, req,
-					buffer, bufflen, GFP_NOIO))
-		goto out;
-
-	rq->cmd_len = COMMAND_SIZE(cmd[0]);
-
-	if (cmd[0] == 0xC0 || cmd[0] == 0xD0)
-		rq->cmd_len = 16;
-
-	memcpy(rq->cmd, cmd, rq->cmd_len);
-	rq->retries = retries;
-	req->timeout = timeout;
-	req->cmd_flags |= flags;
-	req->rq_flags |= rq_flags | RQF_QUIET;
-
-	/*
-	 * head injection *required* here otherwise quiesce won't work
-	 */
-	blk_execute_rq(req->q, NULL, req, 1);
-
-	/*
-	 * Some devices (USB mass-storage in particular) may transfer
-	 * garbage data together with a residue indicating that the data
-	 * is invalid.  Prevent the garbage from being misinterpreted
-	 * and prevent security leaks by zeroing out the excess data.
-	 */
-	if (unlikely(rq->resid_len > 0 && rq->resid_len <= bufflen))
-		memset(buffer + (bufflen - rq->resid_len), 0, rq->resid_len);
-
-	if (resid)
-		*resid = rq->resid_len;
-	if (sense && rq->sense_len)
-		memcpy(sense, rq->sense, SCSI_SENSE_BUFFERSIZE);
-	if (sshdr)
-		scsi_normalize_sense(rq->sense, rq->sense_len, sshdr);
-	ret = rq->result;
- out:
-	blk_put_request(req);
+	(void)flags;
+	ret = scsi_execute_cmd(sdev, cmd, opf, buffer, bufflen,
+			timeout, retries, &args);
 
 	return ret;
 }

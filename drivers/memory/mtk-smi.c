@@ -870,3 +870,17 @@ module_exit(mtk_smi_exit);
 
 MODULE_DESCRIPTION("MediaTek SMI driver");
 MODULE_LICENSE("GPL v2");
+
+int mtk_smi_larb_get(struct device *larbdev)
+{
+	int ret = pm_runtime_resume_and_get(larbdev);
+
+	return ret < 0 ? ret : 0;
+}
+EXPORT_SYMBOL_GPL(mtk_smi_larb_get);
+
+void mtk_smi_larb_put(struct device *larbdev)
+{
+	pm_runtime_put_sync(larbdev);
+}
+EXPORT_SYMBOL_GPL(mtk_smi_larb_put);

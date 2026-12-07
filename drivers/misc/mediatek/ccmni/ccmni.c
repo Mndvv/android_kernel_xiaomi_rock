@@ -46,6 +46,7 @@
 #endif
 
 #include <trace/hooks/ipv6.h>
+#include <linux/if_arp.h>
 
 struct ccmni_ctl_block *ccmni_ctl_blk[MAX_MD_NUM];
 
@@ -241,7 +242,7 @@ static inline int arp_reply(int md_id, struct net_device *dev,
 	new_skb->protocol = htons(ETH_P_ARP);
 
 	if (!in_interrupt())
-		netif_rx_ni(new_skb);
+		netif_rx(new_skb);
 	else
 		netif_rx(new_skb);
 
@@ -424,7 +425,7 @@ static inline int ccmni_forward_rx(struct ccmni_instance *ccmni,
 			skb_set_mac_header(skb, -ETH_HLEN);
 
 			if (!in_interrupt())
-				netif_rx_ni(skb);
+				netif_rx(skb);
 			else
 				netif_rx(skb);
 			return NETDEV_TX_OK;
@@ -1597,11 +1598,11 @@ static int ccmni_rx_callback(int md_id, int ccmni_idx, struct sk_buff *skb,
 			spin_unlock_bh(ccmni->spinlock);
 			preempt_enable();
 		} else {
-			netif_rx_ni(skb);
+			netif_rx(skb);
 		}
 #else
 		if (!in_interrupt())
-			netif_rx_ni(skb);
+			netif_rx(skb);
 		else
 			netif_rx(skb);
 #endif

@@ -11,6 +11,7 @@
 #include <linux/platform_device.h>
 #include "dvfsrc-exp.h"
 #include "fpsgo_base.h"
+#include <uapi/linux/sched/types.h>
 
 static int mask_int[FPSGO_PREFER_TOTAL];
 static struct cpumask mask[FPSGO_PREFER_TOTAL];

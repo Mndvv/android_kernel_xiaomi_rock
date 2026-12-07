@@ -18,6 +18,7 @@
 
 #include "slbc_ops.h"
 #include "../mml/mtk-mml.h"
+#include <drm/drm_framebuffer.h>
 
 #define MTK_DRM_PLANE_SCALING_MIN 16
 #define MTK_DRM_PLANE_SCALING_MAX (1 << 16)

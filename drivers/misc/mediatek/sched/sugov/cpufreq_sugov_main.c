@@ -26,6 +26,7 @@
 
 #define CREATE_TRACE_POINTS
 #include "sugov_trace.h"
+#include <uapi/linux/sched/types.h>
 
 #define IOWAIT_BOOST_MIN	(SCHED_CAPACITY_SCALE / 8)
 

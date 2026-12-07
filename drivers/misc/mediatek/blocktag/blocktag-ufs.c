@@ -23,6 +23,7 @@
 #include <linux/vmalloc.h>
 #include "mtk_blocktag.h"
 #include "blocktag-ufs.h"
+#include <linux/sched/clock.h>
 
 /* ring trace for debugfs */
 struct mtk_blocktag *ufs_mtk_btag;

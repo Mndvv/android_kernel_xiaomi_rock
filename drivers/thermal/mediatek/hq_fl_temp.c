@@ -143,7 +143,7 @@ static int fl_thermal_probe(struct platform_device *pdev)
 	bti->dev = &pdev->dev;
 	platform_set_drvdata(pdev, bti);
 
-	bti->tz_dev = devm_thermal_zone_of_sensor_register(&pdev->dev, 0, bti,
+	bti->tz_dev = devm_thermal_of_zone_register(&pdev->dev, 0, bti,
 							   &fl_thermal_ops);
 	if (IS_ERR(bti->tz_dev)) {
 		ret = PTR_ERR(bti->tz_dev);

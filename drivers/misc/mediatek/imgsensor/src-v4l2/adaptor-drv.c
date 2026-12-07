@@ -1298,7 +1298,7 @@ static int imgsensor_probe(struct i2c_client *client)
 	if (ctx->subdrv->ops->get_temp) {
 		struct thermal_zone_device *tzdev;
 
-		tzdev = devm_thermal_zone_of_sensor_register(
+		tzdev = devm_thermal_of_zone_register(
 			       dev, 0, ctx, &imgsensor_tz_ops);
 		if (IS_ERR(tzdev))
 			dev_info(dev, "failed to register thermal zone\n");

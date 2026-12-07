@@ -27,6 +27,7 @@
 #include "mtk_drm_arr.h"
 #include "uboost.h"
 #include "gbe_common.h"
+#include <uapi/linux/sched/types.h>
 
 #define CREATE_TRACE_POINTS
 

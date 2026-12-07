@@ -27,4 +27,13 @@ struct mtk_smi_larb_iommu {
 
 #endif
 
+#if IS_ENABLED(CONFIG_MTK_SMI)
+int mtk_smi_larb_get(struct device *larbdev);
+void mtk_smi_larb_put(struct device *larbdev);
+#else
+static inline int mtk_smi_larb_get(struct device *larbdev) { return 0; }
+static inline void mtk_smi_larb_put(struct device *larbdev) { }
+#endif
+s32 mtk_smi_dbg_hang_detect(const char *user);
+
 #endif

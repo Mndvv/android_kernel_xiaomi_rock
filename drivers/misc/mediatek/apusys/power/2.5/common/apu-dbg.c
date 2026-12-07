@@ -24,6 +24,7 @@
 #include "apusys_core.h"
 #include "apu_regulator.h"
 #include "apu_clk.h"
+#include <linux/sched/clock.h>
 
 DECLARE_DELAYED_WORK(pw_info_work, apupw_dbg_power_info);
 static char buffer[__LOG_BUF_LEN];

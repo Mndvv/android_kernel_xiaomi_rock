@@ -747,7 +747,7 @@ static int soc_thermal_probe(struct platform_device *pdev)
 
 	platform_set_drvdata(pdev, mt);
 
-	tzdev = devm_thermal_zone_of_sensor_register(&pdev->dev, 0, mt,
+	tzdev = devm_thermal_of_zone_register(&pdev->dev, 0, mt,
 						     &soc_thermal_ops);
 	if (IS_ERR(tzdev)) {
 		ret = PTR_ERR(tzdev);

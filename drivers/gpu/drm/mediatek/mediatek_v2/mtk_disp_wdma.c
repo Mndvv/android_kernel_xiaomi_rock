@@ -26,6 +26,7 @@
 #include "mtk_drm_drv.h"
 #include "mtk_disp_wdma.h"
 #include "platform/mtk_drm_6789.h"
+#include <drm/drm_framebuffer.h>
 
 #define DISP_REG_WDMA_INTEN 0x0000
 #define INTEN_FLD_FME_CPL_INTEN REG_FLD_MSB_LSB(0, 0)

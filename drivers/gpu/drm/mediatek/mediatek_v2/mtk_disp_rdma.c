@@ -31,6 +31,7 @@
 #include "mtk_drm_trace.h"
 #include "mtk_disp_rdma.h"
 #include "platform/mtk_drm_6789.h"
+#include <drm/drm_fourcc.h>
 //#include "swpm_me.h"
 
 int disp_met_set(void *data, u64 val);

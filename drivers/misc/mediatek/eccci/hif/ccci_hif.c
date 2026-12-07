@@ -9,6 +9,7 @@
 #include "ccci_debug.h"
 #include "ccci_core.h"
 #include "ccci_hif_cldma.h"
+#include <linux/sched/clock.h>
 #define TAG "hif"
 
 void *ccci_hif[CCCI_HIF_NUM];

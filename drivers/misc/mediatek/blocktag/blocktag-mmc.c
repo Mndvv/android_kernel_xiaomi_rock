@@ -17,6 +17,7 @@
 #include "queue.h"
 #include "mtk_blocktag.h"
 #include "mtk-mmc.h"
+#include <linux/sched/clock.h>
 
 /* ring trace for debugfs, eMMC & SD */
 struct mtk_blocktag *mmc_mtk_btag;

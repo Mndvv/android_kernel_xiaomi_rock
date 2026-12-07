@@ -599,7 +599,7 @@ EXPORT_SYMBOL_GPL(devm_thermal_of_zone_register);
  * @tz: a pointer to struct thermal_zone where the sensor is registered.
  *
  * This function removes the sensor callbacks and private data from the
- * thermal zone device registered with devm_thermal_zone_of_sensor_register()
+ * thermal zone device registered with devm_thermal_of_zone_register()
  * API. It will also silent the zone by remove the .get_temp() and .get_trend()
  * thermal zone device callbacks.
  * Normally this function will not need to be called and the resource

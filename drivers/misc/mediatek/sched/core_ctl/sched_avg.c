@@ -109,7 +109,7 @@ unsigned int sched_get_cpu_util_pct(unsigned int cpu)
 
 	if (sched_feat(UTIL_EST))
 		util = max_t(unsigned long, util,
-			READ_ONCE(cfs_rq->avg.util_est.enqueued));
+			READ_ONCE(cfs_rq->avg.util_est));
 
 	capacity = capacity_orig_of(cpu);
 	util = min_t(unsigned long, util, capacity);

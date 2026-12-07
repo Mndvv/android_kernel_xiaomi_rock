@@ -48,6 +48,7 @@
 #endif
 #if IS_ENABLED(CONFIG_MTK_BLOCK_IO_PM_DEBUG)
 #include "blocktag-pm-trace.h"
+#include <linux/sched/clock.h>
 #endif
 
 /*

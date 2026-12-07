@@ -17,6 +17,7 @@
 #include "mtk_drm_ddp.h"
 #include "mtk_drm_ddp_comp.h"
 #include "mtk_drm_mmp.h"
+#include <drm/drm_fourcc.h>
 
 #define MAX_ENTER_IDLE_RSZ_RATIO 300
 

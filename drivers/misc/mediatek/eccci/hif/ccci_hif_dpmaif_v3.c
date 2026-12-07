@@ -3,6 +3,7 @@
  * Copyright (C) 2016 MediaTek Inc.
  */
 
+#include <net/gro.h>
 #include <linux/list.h>
 #include <linux/device.h>
 #include <linux/module.h>
