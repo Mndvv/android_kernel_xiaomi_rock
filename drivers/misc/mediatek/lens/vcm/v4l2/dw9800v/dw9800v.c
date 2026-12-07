@@ -451,7 +451,7 @@ err_cleanup:
 	return ret;
 }
 
-static int dw9800v_remove(struct i2c_client *client)
+static void dw9800v_remove(struct i2c_client *client)
 {
 	struct v4l2_subdev *sd = i2c_get_clientdata(client);
 	struct dw9800v_device *dw9800v = sd_to_dw9800v_vcm(sd);
@@ -464,7 +464,7 @@ static int dw9800v_remove(struct i2c_client *client)
 		dw9800v_power_off(dw9800v);
 	pm_runtime_set_suspended(&client->dev);
 
-	return 0;
+	return;
 }
 
 static int __maybe_unused dw9800v_vcm_suspend(struct device *dev)

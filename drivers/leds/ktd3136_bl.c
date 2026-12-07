@@ -1036,7 +1036,7 @@ static int ktd3137_probe(struct i2c_client *client,
 exit0:
 	return err;
 }
-static int ktd3137_remove(struct i2c_client *client)
+static void ktd3137_remove(struct i2c_client *client)
 {
 	struct ktd3137_chip *chip = i2c_get_clientdata(client);
 	chip->bl->props.brightness = 0;
@@ -1045,7 +1045,7 @@ static int ktd3137_remove(struct i2c_client *client)
 	ktd3137_hwen_pin_ctrl(chip, 0);
 	sysfs_remove_group(&chip->bl->dev.kobj, &ktd3137_bl_attr_group);
 	gpio_free(chip->pdata->hwen_gpio);
-	return 0;
+	return;
 }
 static const struct i2c_device_id ktd3137_id[] = {
 	{KTD_I2C_NAME, 6},

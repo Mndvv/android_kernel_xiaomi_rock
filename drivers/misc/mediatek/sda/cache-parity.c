@@ -490,7 +490,7 @@ static ssize_t status_show(struct device_driver *driver, char *buf)
 		err_mode[0], read_ERXCTLR_EL1(),
 		read_ERXSTATUS_EL1(), read_ERXMISC0_EL1());
 
-	get_online_cpus();
+	cpus_read_lock();
 
 	for_each_online_cpu(cpu_idx) {
 		smp_call_function_single(cpu_idx, ecc_get_core_status, NULL, 0);
@@ -510,7 +510,7 @@ static ssize_t status_show(struct device_driver *driver, char *buf)
 			cache_parity.record[cpu_idx].v2.misc0_el1_L2);
 		}
 	}
-	put_online_cpus();
+	cpus_read_unlock();
 
 	return strlen(buf);
 }

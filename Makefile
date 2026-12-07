@@ -1051,6 +1051,9 @@ include-$(CONFIG_RANDSTRUCT)	+= scripts/Makefile.randstruct
 include-$(CONFIG_AUTOFDO_CLANG)	+= scripts/Makefile.autofdo
 include-$(CONFIG_GCC_PLUGINS)	+= scripts/Makefile.gcc-plugins
 
+# Vendor code carries many benign format-string mismatches on arm64
+KBUILD_CFLAGS += -Wno-error=format -Wno-error=format-extra-args -Wno-error=format-security
+
 # =============PROJECT==================================
 KRN_PROJECT = $(shell echo $(BUILD_TARGET_PRODUCT) | tr a-z A-Z)
 

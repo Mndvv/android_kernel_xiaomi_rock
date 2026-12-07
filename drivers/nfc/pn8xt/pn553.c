@@ -1712,7 +1712,7 @@ err_iso_rst:
 	return ret;
 }
 
-static int pn544_remove(struct i2c_client *client)
+static void pn544_remove(struct i2c_client *client)
 {
 	int ret = 0;
 	struct pn544_dev *pn544_dev;
@@ -1745,7 +1745,7 @@ static int pn544_remove(struct i2c_client *client)
 	kfree(pn544_dev);
 
 err:
-	return ret;
+	return;
 }
 
 static int nqx_suspend(struct device *device)

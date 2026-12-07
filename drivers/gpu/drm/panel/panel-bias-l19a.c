@@ -25,12 +25,12 @@ static int _lcm_i2c_probe(struct i2c_client *client,
 	return 0;
 }
 
-static int _lcm_i2c_remove(struct i2c_client *client)
+static void _lcm_i2c_remove(struct i2c_client *client)
 {
 	pr_info("[LCM][I2C] bias %s\n", __func__);
 	_lcm_i2c_client = NULL;
 	i2c_unregister_device(client);
-	return 0;
+	return;
 }
 
 int _lcm_i2c_write_bytes(unsigned char addr, unsigned char value)

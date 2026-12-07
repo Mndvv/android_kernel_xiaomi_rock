@@ -331,8 +331,8 @@ static int st54spi_message(struct st54spi_data *st54spi,
 		k_tmp->tx_nbits = u_tmp->tx_nbits;
 		k_tmp->rx_nbits = u_tmp->rx_nbits;
 		k_tmp->bits_per_word = u_tmp->bits_per_word;
-		k_tmp->delay.value = u_tmp->delay.value;
-		k_tmp->delay.unit = u_tmp->delay.unit;
+		k_tmp->delay_usecs = u_tmp->delay_usecs;
+		
 		k_tmp->speed_hz = u_tmp->speed_hz;
 		if (!k_tmp->speed_hz)
 			k_tmp->speed_hz = st54spi->speed_hz;
@@ -1390,7 +1390,7 @@ static int st54spi_probe(struct spi_device *spi)
 	return status;
 }
 
-static int st54spi_remove(struct spi_device *spi)
+static void st54spi_remove(struct spi_device *spi)
 {
 	struct st54spi_data *st54spi = spi_get_drvdata(spi);
 
@@ -1417,7 +1417,7 @@ static int st54spi_remove(struct spi_device *spi)
 
 	mutex_unlock(&device_list_lock);
 
-	return 0;
+	return;
 }
 
 static struct spi_driver st54spi_spi_driver = {

@@ -379,7 +379,7 @@ static int lpm_spm_suspend_pm_event(struct notifier_block *notifier,
 		suspend_online_cpus = num_online_cpus();
 		cpumask_clear(&abort_cpumask);
 		mtk_lpm_in_suspend = 1;
-		get_online_cpus();
+		cpus_read_lock();
 		for_each_online_cpu(cpu) {
 			mtk_lpm_ac[cpu].ts = kthread_create(mtk_lpm_monitor_thread,
 					&mtk_lpm_ac[cpu], "LPM-%d", cpu);
@@ -400,12 +400,12 @@ static int lpm_spm_suspend_pm_event(struct notifier_block *notifier,
 					}
 				}
 				spin_unlock(&lpm_abort_locker);
-				put_online_cpus();
+				cpus_read_unlock();
 				return NOTIFY_BAD;
 			}
 
 		}
-		put_online_cpus();
+		cpus_read_unlock();
 		return NOTIFY_DONE;
 	case PM_POST_SUSPEND:
 		cpu_hotplug_enable();
