@@ -1445,10 +1445,11 @@ static int __gpufreq_freq_scale_gpu(unsigned int freq_old, unsigned int freq_new
 	else
 		parking = false;
 #else
-	/* force parking if FHCTL isn't ready */
-	parking = true;
+	/* No FHCTL driver in this port; CON1 is programmed directly below. */
+	parking = false;
 #endif
 
+#if (GPUFREQ_FHCTL_ENABLE && IS_ENABLED(CONFIG_COMMON_CLK_MTK_FREQ_HOPPING))
 	if (parking) {
 		/* freq scale up */
 		if (freq_new > freq_old) {
@@ -1498,6 +1499,11 @@ static int __gpufreq_freq_scale_gpu(unsigned int freq_old, unsigned int freq_new
 		}
 #endif
 	}
+#else
+	/* FHCTL is not part of this port: program MFGPLL_CON1 directly. */
+	writel(pll, MFGPLL_CON1);
+	udelay(20);
+#endif
 
 	g_gpu.cur_freq = __gpufreq_get_real_fgpu();
 	if (unlikely(g_gpu.cur_freq != freq_new))

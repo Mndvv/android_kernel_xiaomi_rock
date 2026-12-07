@@ -7,5 +7,4 @@ obj-$(CONFIG_OPTEE) += optee/
 obj-$(CONFIG_AMDTEE) += amdtee/
 
 obj-$(CONFIG_TEE_PERF_SUPPORT) += teeperf/
-# gud/ has no sources in this tree (MobiCore); re-enable with the driver.
-# obj-$(CONFIG_TRUSTONIC_TEE_SUPPORT) += gud/
+obj-$(CONFIG_TRUSTONIC_TEE_SUPPORT) += gud/

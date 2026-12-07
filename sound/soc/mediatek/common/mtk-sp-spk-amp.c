@@ -74,8 +74,7 @@ static struct mtk_spk_i2c_ctrl mtk_spk_list[MTK_SPK_TYPE_NUM] = {
 #endif /* CONFIG_SND_SOC_TFA9874 */
 };
 
-static int mtk_spk_i2c_probe(struct i2c_client *client,
-			     const struct i2c_device_id *id)
+static int mtk_spk_i2c_probe(struct i2c_client *client)
 {
 	int i, ret = 0;
 
@@ -86,7 +85,7 @@ static int mtk_spk_i2c_probe(struct i2c_client *client,
 		if (!mtk_spk_list[i].i2c_probe)
 			continue;
 
-		ret = mtk_spk_list[i].i2c_probe(client, id);
+		ret = mtk_spk_list[i].i2c_probe(client, NULL);
 		if (ret)
 			continue;
 
@@ -97,14 +96,12 @@ static int mtk_spk_i2c_probe(struct i2c_client *client,
 	return ret;
 }
 
-static int mtk_spk_i2c_remove(struct i2c_client *client)
+static void mtk_spk_i2c_remove(struct i2c_client *client)
 {
 	dev_info(&client->dev, "%s()\n", __func__);
 
 	if (mtk_spk_list[mtk_spk_type].i2c_remove)
 		mtk_spk_list[mtk_spk_type].i2c_remove(client);
-
-	return 0;
 }
 
 static void mtk_spk_i2c_shutdown(struct i2c_client *client)

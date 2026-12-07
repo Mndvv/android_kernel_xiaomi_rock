@@ -79,6 +79,8 @@
 
 /* general */
 #define SMI_LARB_NONSEC_CON(id)		(0x380 + ((id) * 4))
+#define SMI_LARB_OSTD_MON_PORT(p)	(0x280 + ((p) << 2))
+#define INT_SMI_LARB_OSTD_MON_PORT(p)	(0x500 + SMI_LARB_OSTD_MON_PORT(p))
 #define F_MMU_EN			BIT(0)
 #define BANK_SEL(id)			({		\
 	u32 _id = (id) & 0x3;				\
@@ -909,7 +911,7 @@ s32 mtk_smi_dbg_cg_status(void)
 {
 	return 0;
 }
-EXPORT_SYMBOL_GPL(mtk_smi_dbg_cg_status);
+/* EXPORT_SYMBOL_GPL(mtk_smi_dbg_cg_status): vendor mtk-smi-dbg.ko exports it too. */
 
 /*
  * The 5.10 vendor SMI driver exported a notifier chain for power-domain
@@ -940,3 +942,35 @@ int mtk_smi_check_larb_ref_cnt(int id)
 	return -EOPNOTSUPP;
 }
 EXPORT_SYMBOL_GPL(mtk_smi_check_larb_ref_cnt);
+
+/*
+ * 5.10 toggled the sysram (OSTD) bit per LARB port for the video encoders.
+ * The 6.6 SMI core keeps the same LARB register block, so this is the 5.10
+ * implementation with aee_kernel_exception() replaced by dev_warn().
+ */
+s32 smi_sysram_enable(struct device *larbdev, const u32 master_id,
+		      const bool enable, const char *user)
+{
+	struct mtk_smi_larb *larb = dev_get_drvdata(larbdev);
+	u32 larbid = MTK_M4U_TO_LARB(master_id);
+	u32 port = MTK_M4U_TO_PORT(master_id);
+	u32 ostd[2], val;
+
+	ostd[0] = readl_relaxed(larb->base + SMI_LARB_OSTD_MON_PORT(port));
+	ostd[1] = readl_relaxed(larb->base + INT_SMI_LARB_OSTD_MON_PORT(port));
+	if (ostd[0] || ostd[1]) {
+		dev_warn(larbdev, "%s set larb%u port%u sysram %d failed ostd:%u %u\n",
+			 user, larbid, port, enable, ostd[0], ostd[1]);
+		return (ostd[1] << 16) | ostd[0];
+	}
+
+	val = readl_relaxed(larb->base + SMI_LARB_NONSEC_CON(port));
+	if (enable)
+		writel(val | (0xf << 16), larb->base + SMI_LARB_NONSEC_CON(port));
+	else
+		writel(val & 0xfff0ffff, larb->base + SMI_LARB_NONSEC_CON(port));
+	wmb(); /* make sure settings are written */
+
+	return 0;
+}
+EXPORT_SYMBOL_GPL(smi_sysram_enable);

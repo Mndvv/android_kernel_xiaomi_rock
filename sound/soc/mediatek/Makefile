@@ -17,5 +17,6 @@ obj-$(CONFIG_SND_SOC_MT8195) += mt8195/
 obj-$(CONFIG_SND_SOC_MTK_AUDIO_DSP) += audio_dsp/
 obj-$(CONFIG_MTK_SCP_AUDIO) += audio_scp/
 obj-$(CONFIG_SND_SOC_MT6789) += mt6789/
+obj-$(CONFIG_MTK_ULTRASND_PROXIMITY) += ultrasound/
 obj-$(CONFIG_SND_SOC_MT6833) += mt6833/
 obj-$(CONFIG_MTK_VOW_SUPPORT) += vow/

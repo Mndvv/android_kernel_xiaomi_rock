@@ -460,3 +460,4 @@ void mtk_vcodec_dec_timeout_dump(void *ctx)
 
 MODULE_LICENSE("GPL v2");
 
+MODULE_IMPORT_NS(DMA_BUF);

@@ -19,6 +19,7 @@
 #include <linux/vmalloc.h>
 #include "mt-plat/mtk_ccci_common.h"
 #include <linux/rtc.h>
+#include <mt-plat/mrdump.h>
 #include "ccci_util_log.h"
 
 /******************************************************************************/

@@ -203,9 +203,16 @@ static inline void mtk_iommu_unbind(struct device *dev)
 	component_unbind_all(dev, &data->larb_imu);
 }
 
-#if IS_ENABLED(CONFIG_MTK_IOMMU)
+/* The vendor IOMMU driver that provided dev_is_normal_region() is not part of
+ * this port; treat every region as non-normal, exactly as the
+ * CONFIG_MTK_IOMMU=n path below does.
+ */
+static inline int dev_is_normal_region(struct device *dev)
+{
+	return 0;
+}
 
-int dev_is_normal_region(struct device *dev);
+#if IS_ENABLED(CONFIG_MTK_IOMMU)
 
 void mtk_iommu_dbg_hang_detect(enum mtk_iommu_type type, int id);
 
@@ -213,11 +220,6 @@ uint64_t mtee_iova_to_phys(unsigned long iova, u32 tab_id, u32 *sr_info,
 				u64 *pa, u32 *type, u32 *lvl);
 
 #else
-
-int dev_is_normal_region(struct device *dev)
-{
-	return 0;
-}
 
 void mtk_iommu_dbg_hang_detect(enum mtk_iommu_type type, int id)
 {

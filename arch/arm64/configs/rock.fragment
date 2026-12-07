@@ -734,3 +734,36 @@ CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 
 # DRM v2 helpers and the TI LMU high-brightness hooks the DSI driver uses.
 CONFIG_TOUCHSCREEN_NT36672C=m
+# LM3697 backlight provides ti_hbm_set() for the DSI driver.
+CONFIG_LEDS_LM3697=m
+
+# aee_aed/aee_hangdet: their symbol providers (aee_sram_printk, aee_is_enable,
+# aee_arch_vma_name, sysrq_sched_debug_show_at_AEE) live in the mrdump/AEE-IPANIC
+# and sched-debug code that is not part of this 6.6 port. Debug daemons only.
+# CONFIG_MTK_AEE_AED is not set
+# CONFIG_MTK_AEE_HANGDET is not set
+
+# swpm debug fs: swpm_dbg_fs_common.c calls mtk_gpueb_power_modle_cmd,
+# mtk_swpm_gpu_pm_start and mtk_ltr_gpu_pmu_stop, which are provided by the
+# mali/ged GPU modules that are not enabled for this port. Debug interface only.
+# CONFIG_MTK_SWPM_MODULE is not set
+
+# Frequency hopping: the vendor clk-fhctl implementation (mtk_fh_set_rate and
+# friends) is not part of this 6.6 port. The GPU freq scaler programs
+# MFGPLL_CON1 directly instead; the GPUEB/MCUPM hopping variants go with it.
+# CONFIG_COMMON_CLK_MTK_FREQ_HOPPING is not set
+# CONFIG_COMMON_CLK_MTK_FREQ_HOPPING_GPUEB is not set
+# CONFIG_COMMON_CLK_MTK_FREQ_HOPPING_MCUPM is not set
+
+# dmabuf heap debugfs: mtk_heap_debug.c needs is_system_heap_dmabuf() and
+# dma_heap_normal_total, which only the vendor system_heap.c (replaced by the
+# upstream one here) provides. Debug interface only; mtk_dma_buf_set_name() now
+# lives in mtk_mm_heap.c so nothing real depends on it.
+# CONFIG_DMABUF_HEAPS_DEBUG is not set
+
+# Vendor MT6358/MT6359 codec drivers. The 6.6 codecs/{mt6358,mt6359}.c are the
+# upstream ASoC drivers, which lack the MediaTek codec-ops API that the
+# mt6789-mt6366 / mt6833-mt6359p machine drivers call, so the 5.10 vendor
+# drivers are restored here.
+CONFIG_SND_SOC_MT6358=m
+CONFIG_SND_SOC_MT6359=m

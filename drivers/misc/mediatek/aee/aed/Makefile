@@ -23,4 +23,6 @@ aee_aed-y	+= \
 	slog.o \
 	reboot-reason.o
 
-obj-$(CONFIG_MTK_AEE_FEATURE)	+= aee_rs.o
+# aee_rs uses aed-only helpers (aee_get_mode); it is part of the AED stack, which
+# this port leaves disabled. Debug interface only.
+obj-$(CONFIG_MTK_AEE_AED)	+= aee_rs.o

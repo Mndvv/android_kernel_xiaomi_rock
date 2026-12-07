@@ -31,6 +31,10 @@
 
 #include <linux/iommu.h>
 #include <dt-bindings/memory/mtk-memory-port.h>
+
+/* Number of M4U domains a buffer can be mapped into (indexed by
+ * MTK_M4U_TO_DOM()); also used as the "not mapped" sentinel. */
+#define BUF_PRIV_MAX_CNT	MTK_M4U_DOM_NR_MAX
 #include "mtk_heap_priv.h"
 #include "mtk_heap.h"
 
@@ -396,7 +400,7 @@ static void *mtk_mm_heap_do_vmap(struct mtk_mm_heap_buffer *buffer)
 	return vaddr;
 }
 
-static void *mtk_mm_heap_vmap(struct dma_buf *dmabuf)
+static int mtk_mm_heap_vmap(struct dma_buf *dmabuf, struct iosys_map *map)
 {
 	struct mtk_mm_heap_buffer *buffer = dmabuf->priv;
 	void *vaddr;
@@ -417,19 +421,26 @@ static void *mtk_mm_heap_vmap(struct dma_buf *dmabuf)
 out:
 	mutex_unlock(&buffer->lock);
 
-	return vaddr;
+	if (IS_ERR(vaddr))
+		return PTR_ERR(vaddr);
+
+	iosys_map_set_vaddr(map, vaddr);
+
+	return 0;
 }
 
-static void mtk_mm_heap_vunmap(struct dma_buf *dmabuf, void *vaddr)
+static void mtk_mm_heap_vunmap(struct dma_buf *dmabuf, struct iosys_map *map)
 {
 	struct mtk_mm_heap_buffer *buffer = dmabuf->priv;
 
 	mutex_lock(&buffer->lock);
 	if (!--buffer->vmap_cnt) {
-		vunmap(buffer->vaddr);
+		vunmap(map->vaddr);
 		buffer->vaddr = NULL;
 	}
 	mutex_unlock(&buffer->lock);
+
+	iosys_map_clear(map);
 }
 
 static int mtk_mm_heap_zero_buffer(struct mtk_mm_heap_buffer *buffer)
@@ -558,8 +569,8 @@ static struct page *alloc_largest_available(unsigned long size,
 
 static struct dma_buf *mtk_mm_heap_do_allocate(struct dma_heap *heap,
 					       unsigned long len,
-					       unsigned long fd_flags,
-					       unsigned long heap_flags,
+					       u32 fd_flags,
+					       u64 heap_flags,
 					       bool uncached)
 {
 	struct mtk_mm_heap_buffer *buffer;
@@ -664,8 +675,8 @@ free_buffer:
 
 static struct dma_buf *mtk_mm_heap_allocate(struct dma_heap *heap,
 					    unsigned long len,
-					    unsigned long fd_flags,
-					    unsigned long heap_flags)
+					    u32 fd_flags,
+					    u64 heap_flags)
 {
 	return mtk_mm_heap_do_allocate(heap, len, fd_flags, heap_flags, false);
 }
@@ -687,12 +698,12 @@ static long mtk_mm_heap_get_pool_size(struct dma_heap *heap) {
 		pool = pools[i];
 		count = 0;
 
-		mutex_lock(&pool->mutex);
+		spin_lock(&pool->lock);
 		for (j = 0; j < POOL_TYPE_SIZE; j++) {
 			count += pool->count[j];
 		}
 		page_cnt += (count << pool->order);
-		mutex_unlock(&pool->mutex);
+		spin_unlock(&pool->lock);
 	}
 
 	return page_cnt * PAGE_SIZE;
@@ -706,8 +717,8 @@ static const struct dma_heap_ops mtk_mm_heap_ops = {
 
 static struct dma_buf *mtk_mm_uncached_heap_allocate(struct dma_heap *heap,
 						     unsigned long len,
-						     unsigned long fd_flags,
-						     unsigned long heap_flags)
+						     u32 fd_flags,
+						     u64 heap_flags)
 {
 	return mtk_mm_heap_do_allocate(heap, len, fd_flags, heap_flags, true);
 }
@@ -715,8 +726,8 @@ static struct dma_buf *mtk_mm_uncached_heap_allocate(struct dma_heap *heap,
 /* Dummy function to be used until we can call coerce_mask_and_coherent */
 static struct dma_buf *mtk_mm_uncached_heap_not_initialized(struct dma_heap *heap,
 							    unsigned long len,
-							    unsigned long fd_flags,
-							    unsigned long heap_flags)
+							    u32 fd_flags,
+							    u64 heap_flags)
 {
 	return ERR_PTR(-EBUSY);
 }
@@ -826,6 +837,15 @@ int is_mtk_mm_heap_dmabuf(const struct dma_buf *dmabuf)
 	return 0;
 }
 EXPORT_SYMBOL_GPL(is_mtk_mm_heap_dmabuf);
+long mtk_dma_buf_set_name(struct dma_buf *dmabuf, const char *buf)
+{
+	if (!dmabuf || !buf)
+		return -EINVAL;
+
+	return dma_buf_set_name(dmabuf, buf);
+}
+EXPORT_SYMBOL(mtk_dma_buf_set_name);
+
 #else
 static int mtk_mm_heap_create(void)
 {
@@ -837,3 +857,4 @@ static int mtk_mm_heap_create(void)
 
 module_init(mtk_mm_heap_create);
 MODULE_LICENSE("GPL v2");
+MODULE_IMPORT_NS(DMA_BUF);

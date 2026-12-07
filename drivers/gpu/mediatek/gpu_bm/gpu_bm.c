@@ -16,7 +16,7 @@
 #include <mtk_qos_ipi.h>
 #endif /* CONFIG_MTK_QOS_FRAMEWORK */
 #include <mt-plat/mtk_gpu_utility.h>
-#include <mtk_gpufreq.h>
+#include <gpufreq_v2.h>
 
 #define GPU_BW_RATIO_CEIL             300
 #define GPU_BW_RATIO_FLOOR             10

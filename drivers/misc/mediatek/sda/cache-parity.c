@@ -110,11 +110,18 @@ static const struct mtk_cache_parity_compatible mt6873_compat = {
 	.ver = 2,
 };
 
+#if IS_ENABLED(CONFIG_MTK_AEE_IPANIC)
 #define ECC_LOG(fmt, ...) \
 	do { \
 		pr_notice(fmt, __VA_ARGS__); \
 		aee_sram_printk(fmt, __VA_ARGS__); \
 	} while (0)
+#else
+#define ECC_LOG(fmt, ...) \
+	do { \
+		pr_notice(fmt, __VA_ARGS__); \
+	} while (0)
+#endif
 
 static struct cache_parity cache_parity;
 static struct parity_irq_record_t *parity_irq_record;

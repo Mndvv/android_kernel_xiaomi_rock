@@ -23,4 +23,6 @@
 #define MTK_M4U_TO_DOM(id)		(((id) >> 16) & 0xf)
 #define MTK_M4U_TO_TAB(id)		(((id) >> 20) & 0xf)
 
+#define MTK_IFAIOMMU_PERI_ID(port)	MTK_M4U_ID(0, port)
+
 #endif

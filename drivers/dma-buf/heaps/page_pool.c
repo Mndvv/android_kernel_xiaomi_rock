@@ -17,35 +17,6 @@
 #include <linux/sched/signal.h>
 #include <trace/hooks/dmabuf.h>
 
-/* page types we track in the pool */
-enum {
-	POOL_LOWPAGE,      /* Clean lowmem pages */
-	POOL_HIGHPAGE,     /* Clean highmem pages */
-
-	POOL_TYPE_SIZE,
-};
-
-/**
- * struct dmabuf_page_pool - pagepool struct
- * @count[]:		array of number of pages of that type in the pool
- * @items[]:		array of list of pages of the specific type
- * @lock:		lock protecting this struct and especially the count
- *			item list
- * @gfp_mask:		gfp_mask to use from alloc
- * @order:		order of pages in the pool
- * @list:		list node for list of pools
- *
- * Allows you to keep a pool of pre allocated pages to use
- */
-struct dmabuf_page_pool {
-	int count[POOL_TYPE_SIZE];
-	struct list_head items[POOL_TYPE_SIZE];
-	spinlock_t lock;
-	gfp_t gfp_mask;
-	unsigned int order;
-	struct list_head list;
-};
-
 static LIST_HEAD(pool_list);
 static DEFINE_MUTEX(pool_list_lock);
 

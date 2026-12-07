@@ -15,7 +15,6 @@
 #include <mt-plat/mtk_gpu_utility.h>
 
 #ifdef MTK_GPU_DVFS
-#include <mtk_gpufreq.h>
 #else
 #include "ged_gpufreq.h"
 #endif

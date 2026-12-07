@@ -38,15 +38,11 @@ ifneq ($(CONFIG_MTK_GPU_SUPPORT),)
     obj-y += gpu_bm/
     obj-y += gpueb/
 
-ifneq ($(CONFIG_MTK_GPU_VERSION),"")
-# GPU R5P0
-ifeq ($(CONFIG_MTK_GPU_R5P0),y)
-    obj-y += $(subst ",,$(CONFIG_MTK_PLATFORM))/
-else ifneq ($(word 1,$(MTK_GPU_VERSION)),)
-    obj-y += gpu_$(word 1,$(MTK_GPU_VERSION))/
-else
-    obj-y += $(subst ",,$(CONFIG_MTK_PLATFORM))/
-endif
+# The vendor platform/Mali trees are selected through CONFIG_MTK_GPU_VERSION,
+# which this port does not define (there is no gpu_<version>/ source tree and
+# mt-plat/ has an empty Makefile). The kernel-side GPU services above are what
+# the rest of the tree links against; the Mali KMD itself is not part of this
+# port.
 endif
 
-endif
+subdir-ccflags-y += -I$(srctree)/drivers/gpu/mediatek/gpufreq/v2/include

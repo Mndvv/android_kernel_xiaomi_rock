@@ -29,6 +29,8 @@ struct mtk_smi_larb_iommu {
 
 #if IS_ENABLED(CONFIG_MTK_SMI)
 int mtk_smi_larb_get(struct device *larbdev);
+s32 smi_sysram_enable(struct device *larbdev, const u32 master_id,
+		      const bool enable, const char *user);
 void mtk_smi_larb_put(struct device *larbdev);
 #else
 static inline int mtk_smi_larb_get(struct device *larbdev) { return 0; }

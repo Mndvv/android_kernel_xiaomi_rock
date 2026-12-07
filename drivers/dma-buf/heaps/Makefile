@@ -12,3 +12,5 @@ ccflags-y += -I$(srctree)/drivers/misc/mediatek/iommu/
 ccflags-y += -I$(srctree)/drivers/misc/mediatek/trusted_mem/
 
 ccflags-y += -I$(srctree)/drivers/iommu
+
+ccflags-y += -D__MTK_MM_HEAP_FILE_ENABLE__

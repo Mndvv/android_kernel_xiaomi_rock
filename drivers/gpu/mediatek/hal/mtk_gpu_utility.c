@@ -9,7 +9,7 @@
 #include <linux/mutex.h>
 
 #include <mt-plat/mtk_gpu_utility.h>
-#include <mtk_gpufreq.h>
+#include <gpufreq_v2.h>
 
 unsigned int (*mtk_get_gpu_memory_usage_fp)(void) = NULL;
 static int gpu_pmu_flag;

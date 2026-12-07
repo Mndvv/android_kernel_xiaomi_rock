@@ -1603,3 +1603,5 @@ void mdpsyscon_deinit(void)
 }
 
 MODULE_LICENSE("GPL");
+
+MODULE_IMPORT_NS(DMA_BUF);
