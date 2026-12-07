@@ -100,18 +100,6 @@ struct compat_iovec {
 #define compat_user_stack_pointer() current_user_stack_pointer()
 #endif
 
-#ifndef compat_alloc_user_space
-static inline void __user *compat_alloc_user_space(unsigned long len)
-{
-	void __user *usp = compat_ptr(compat_user_stack_pointer());
-
-	if (unlikely(len > (((compat_uptr_t)~0) >> 1)))
-		return NULL;
-
-	return usp - len;
-}
-#endif
-
 #ifndef compat_sigaltstack	/* we'll need that for MIPS */
 typedef struct compat_sigaltstack {
 	compat_uptr_t			ss_sp;
@@ -995,6 +983,19 @@ static inline void __user *compat_ptr(compat_uptr_t uptr)
 {
 	return (void __user *)(unsigned long)uptr;
 }
+
+#ifndef compat_alloc_user_space
+static inline void __user *compat_alloc_user_space(unsigned long len)
+{
+	void __user *usp = compat_ptr(compat_user_stack_pointer());
+
+	if (unlikely(len > (((compat_uptr_t)~0) >> 1)))
+		return NULL;
+
+	return usp - len;
+}
+#endif
+
 #endif
 
 static inline compat_uptr_t ptr_to_compat(void __user *uptr)

@@ -155,8 +155,8 @@ void ufs_mtk_biolog_send_command(unsigned int task_id,
 	if (!tsk)
 		return;
 
-	if (cmd->request)
-		mtk_btag_commit_req(cmd->request, false);
+	if (scsi_cmd_to_rq(cmd))
+		mtk_btag_commit_req(scsi_cmd_to_rq(cmd), false);
 
 	tsk->lba = scsi_cmnd_lba(cmd);
 	tsk->len = scsi_cmnd_len(cmd);

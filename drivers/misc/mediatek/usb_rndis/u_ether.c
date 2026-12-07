@@ -1189,7 +1189,7 @@ static int get_host_ether_addr(u8 *str, u8 *dev_addr)
 	if (is_valid_ether_addr(dev_addr))
 		return 0;
 
-	random_ether_addr(dev_addr);
+	eth_random_addr(dev_addr);
 	ether_addr_copy(dev_addr, str);
 	/* memcpy(str, dev_addr, ETH_ALEN); */
 	return 1;

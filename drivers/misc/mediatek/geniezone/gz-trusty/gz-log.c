@@ -56,6 +56,7 @@
 	#include "gz_trace_module.h"
 #endif
 #include <linux/vmalloc.h>
+#include <linux/panic_notifier.h>
 
 struct gz_trace_dump_t {
 	u64 ktime_base;

@@ -181,7 +181,7 @@ EXPORT_SYMBOL_GPL(mtk_btag_pidlog_insert);
 
 static int mtk_btag_get_storage_type(struct bio *bio)
 {
-	int major = bio->bi_disk ? MAJOR(bio_dev(bio)) : 0;
+	int major = bio->bi_bdev ? MAJOR(bio_dev(bio)) : 0;
 
 	if (major == SCSI_DISK0_MAJOR || major == BLOCK_EXT_MAJOR)
 		return BTAG_STORAGE_UFS;

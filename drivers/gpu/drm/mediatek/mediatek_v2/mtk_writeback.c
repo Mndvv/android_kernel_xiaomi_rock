@@ -144,10 +144,21 @@ int mtk_wb_connector_init(struct drm_device *drm_dev,
 	int ret;
 	struct drm_writeback_connector *wb_connector = &mtk_crtc->wb_connector;
 
-	ret = drm_writeback_connector_init(
-		drm_dev, wb_connector, &mtk_wb_connector_funcs,
-		&mtk_wb_encoder_helper_funcs, wb_output_formats,
-		(int)ARRAY_SIZE(wb_output_formats));
+	{
+		static const struct drm_encoder_funcs mtk_wb_encoder_funcs = {
+			.destroy = drm_encoder_cleanup,
+		};
+
+		drm_encoder_init(drm_dev, &wb_connector->encoder,
+				 &mtk_wb_encoder_funcs,
+				 DRM_MODE_ENCODER_VIRTUAL, NULL);
+		drm_encoder_helper_add(&wb_connector->encoder,
+				       &mtk_wb_encoder_helper_funcs);
+		ret = drm_writeback_connector_init_with_encoder(
+			drm_dev, wb_connector, &wb_connector->encoder,
+			&mtk_wb_connector_funcs, wb_output_formats,
+			(int)ARRAY_SIZE(wb_output_formats));
+	}
 	if (ret != 0)
 		return ret;
 

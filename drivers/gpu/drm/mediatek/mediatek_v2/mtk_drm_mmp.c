@@ -434,7 +434,13 @@ void *mtk_drm_buffer_map_kernel(struct drm_framebuffer *fb)
 		return 0;
 	}
 
-	dma_va = dma_buf_vmap(dmabuf);
+	{
+		struct iosys_map map = IOSYS_MAP_INIT_VADDR(NULL);
+
+		if (dma_buf_vmap(dmabuf, &map))
+			return NULL;
+		dma_va = map.vaddr;
+	}
 
 	return dma_va;
 }
@@ -447,7 +453,11 @@ int mtk_drm_buffer_unmap_kernel(struct drm_framebuffer *fb, void *dma_va)
 	gem_obj = mtk_fb_get_gem_obj(fb);
 	dmabuf = gem_obj->import_attach->dmabuf;
 
-	dma_buf_vunmap(dmabuf, dma_va);
+	{
+		struct iosys_map map = IOSYS_MAP_INIT_VADDR(dma_va);
+
+		dma_buf_vunmap(dmabuf, &map);
+	}
 
 	return 0;
 }
