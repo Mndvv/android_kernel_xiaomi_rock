@@ -780,6 +780,8 @@ static inline struct mtk_vcodec_ctx *ctrl_to_ctx(struct v4l2_ctrl *ctrl)
 #define V4L2_BUF_FLAG_QP_META			0x01000000
 #define V4L2_BUF_FLAG_HAS_META			0x4000000
 
+#include <linux/v4l2-controls.h>
+
 #define V4L2_EVENT_MTK_VCODEC_START	(V4L2_EVENT_PRIVATE_START + 0x00002000)
 #define V4L2_EVENT_MTK_VDEC_ERROR	(V4L2_EVENT_MTK_VCODEC_START + 1)
 #define V4L2_EVENT_MTK_VDEC_NOHEADER	(V4L2_EVENT_MTK_VCODEC_START + 2)
@@ -787,7 +789,7 @@ static inline struct mtk_vcodec_ctx *ctrl_to_ctx(struct v4l2_ctrl *ctrl)
 
 /* Mediatek control IDs */
 #define V4L2_CID_MPEG_MTK_BASE \
-	(V4L2_CTRL_CLASS_MPEG | 0x2000)
+	(V4L2_CTRL_CLASS_CODEC | 0x2000)
 #define V4L2_CID_MPEG_MTK_FRAME_INTERVAL \
 	(V4L2_CID_MPEG_MTK_BASE+0)
 #define V4L2_CID_MPEG_MTK_ERRORMB_MAP \

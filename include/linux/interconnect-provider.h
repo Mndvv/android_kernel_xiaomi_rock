@@ -125,6 +125,8 @@ void icc_provider_init(struct icc_provider *provider);
 int icc_provider_register(struct icc_provider *provider);
 void icc_provider_deregister(struct icc_provider *provider);
 struct icc_node_data *of_icc_get_from_provider(struct of_phandle_args *spec);
+struct icc_path *icc_get_by_id(struct device *dev, const int src_id,
+			       const int dst_id);
 void icc_sync_state(struct device *dev);
 
 #else

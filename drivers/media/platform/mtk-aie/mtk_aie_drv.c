@@ -6,6 +6,7 @@
  *
  */
 
+#include <linux/module.h>
 #include "mtk_aie.h"
 #include <linux/mtk_dma_buf_66.h>
 #include <linux/delay.h>
@@ -4831,3 +4832,5 @@ void aie_get_fld_result(struct mtk_aie_dev *fd, struct aie_enq_info *aie_cfg)
 		sizeof(struct FLD_CROP_RIP_ROP) * aie_cfg->fld_face_num);
 
 }
+
+MODULE_IMPORT_NS(DMA_BUF);

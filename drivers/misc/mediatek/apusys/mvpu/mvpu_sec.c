@@ -697,11 +697,11 @@ int mvpu_load_img(struct device *dev)
 
 	if (dma_mapping_error(dev, mvpu_algo_iova)) {
 #ifdef MVPU_SEC_DEBUG
-		pr_info("[MVPU][WARN] get mvpu_algo_iova error: 0x%08x, VA: 0x%llx\n",
+		pr_info("[MVPU][WARN] get mvpu_algo_iova error: 0x%08llx, VA: 0x%llx\n",
 				mvpu_algo_iova, mvpu_algo_img);
 #else
-		pr_info("[MVPU][WARN] get mvpu_algo_iova error: 0x%08x\n",
-				mvpu_algo_iova);
+		pr_info("[MVPU][WARN] get mvpu_algo_iova error: 0x%08llx\n",
+				(unsigned long long)mvpu_algo_iova);
 #endif
 	} else {
 		pr_info("[MVPU][SEC] get mvpu_algo_iova: 0x%08x\n",

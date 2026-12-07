@@ -237,14 +237,14 @@ void mtk_enc_put_buf(struct mtk_vcodec_ctx *ctx)
 		memset(&rResult, 0, sizeof(rResult));
 		get_free_buffers(ctx, &rResult);
 
-		if (rResult.bs_va != 0 && virt_addr_valid(rResult.bs_va)) {
+		if (rResult.bs_va != 0 && virt_addr_valid((void *)(uintptr_t)rResult.bs_va)) {
 			pbs = (struct mtk_vcodec_mem *)rResult.bs_va;
 			bs_info = container_of(pbs,
 				struct mtk_video_enc_buf, bs_buf);
 			dst_vb2_v4l2 = &bs_info->vb;
 		}
 
-		if (rResult.frm_va != 0 && virt_addr_valid(rResult.frm_va)) {
+		if (rResult.frm_va != 0 && virt_addr_valid((void *)(uintptr_t)rResult.frm_va)) {
 			pfrm = (struct venc_frm_buf *)rResult.frm_va;
 			frm_info = container_of(pfrm,
 				struct mtk_video_enc_buf, frm_buf);
@@ -3453,9 +3453,10 @@ int mtk_vcodec_enc_ctrls_setup(struct mtk_vcodec_ctx *ctx)
 	return 0;
 }
 
-static void *mtk_venc_dc_attach_dmabuf(struct device *dev, struct dma_buf *dbuf,
-	unsigned long size, enum dma_data_direction dma_dir)
+static void *mtk_venc_dc_attach_dmabuf(struct vb2_buffer *vb, struct device *dev,
+	struct dma_buf *dbuf, unsigned long size)
 {
+	unsigned int dma_dir = vb->vb2_queue->dma_dir;
 	struct vb2_dc_buf *buf;
 	struct dma_buf_attachment *dba;
 
@@ -3647,3 +3648,4 @@ void mtk_vcodec_enc_release(struct mtk_vcodec_ctx *ctx)
 }
 MODULE_LICENSE("GPL v2");
 
+MODULE_IMPORT_NS(DMA_BUF);

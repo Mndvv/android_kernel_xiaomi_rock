@@ -3,6 +3,7 @@
  * Copyright (c) 2021 MediaTek Inc.
  */
 
+#include <linux/module.h>
 #include <drm/drm_fourcc.h>
 #include <linux/clk.h>
 #include <linux/component.h>
@@ -334,3 +335,5 @@ struct platform_driver mtk_mdp_rdma_driver = {
 		.of_match_table = mtk_mdp_rdma_driver_dt_match,
 	},
 };
+
+MODULE_IMPORT_NS(DMA_BUF);

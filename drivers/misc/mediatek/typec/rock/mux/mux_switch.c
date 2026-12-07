@@ -37,6 +37,7 @@ struct typec_mux_switch {
 struct mtk_typec_switch {
 	struct device *dev;
 	struct typec_switch_dev *sw;
+	typec_switch_set_fn_t set;
 	struct list_head list;
 };
 
@@ -44,6 +45,7 @@ struct mtk_typec_switch {
 struct mtk_typec_mux {
 	struct device *dev;
 	struct typec_mux_dev *mux;
+	typec_mux_set_fn_t set;
 	struct list_head list;
 };
 
@@ -80,6 +82,7 @@ struct typec_mux_dev *mtk_typec_mux_register(struct device *dev,
 		goto out;
 	}
 	typec_mux->mux = mux;
+	typec_mux->set = desc->set;
 	list_add_tail(&typec_mux->list, &mux_list);
 out:
 	mutex_unlock(&mux_lock);
@@ -105,7 +108,7 @@ void mtk_typec_mux_unregister(struct typec_mux_dev *mux)
 }
 EXPORT_SYMBOL_GPL(mtk_typec_mux_unregister);
 
-static int mtk_typec_mux_set(struct typec_mux_dev *mux, struct typec_mux_state *state)
+int mtk_typec_mux_set(struct typec_mux_dev *mux, struct typec_mux_state *state)
 {
 	struct typec_mux_switch *mux_sw = typec_mux_get_drvdata(mux);
 	struct mtk_typec_mux *typec_mux;
@@ -118,7 +121,7 @@ static int mtk_typec_mux_set(struct typec_mux_dev *mux, struct typec_mux_state *
 
 	list_for_each_entry(typec_mux, &mux_list, list) {
 		if (!IS_ERR_OR_NULL(typec_mux->mux))
-			typec_mux_set(typec_mux->mux, state);
+			typec_mux->set(typec_mux->mux, state);
 	}
 
 	mux_sw->state.alt = state->alt;
@@ -129,6 +132,7 @@ static int mtk_typec_mux_set(struct typec_mux_dev *mux, struct typec_mux_state *
 
 	return ret;
 }
+EXPORT_SYMBOL_GPL(mtk_typec_mux_set);
 
 static int proc_mux_show(struct seq_file *s, void *unused)
 {
@@ -207,6 +211,7 @@ struct typec_switch_dev *mtk_typec_switch_register(struct device *dev,
 		goto out;
 	}
 	typec_sw->sw = sw;
+	typec_sw->set = desc->set;
 	list_add_tail(&typec_sw->list, &switch_list);
 out:
 	mutex_unlock(&switch_lock);
@@ -231,7 +236,7 @@ void mtk_typec_switch_unregister(struct typec_switch_dev *sw)
 }
 EXPORT_SYMBOL_GPL(mtk_typec_switch_unregister);
 
-static int mtk_typec_switch_set(struct typec_switch_dev *sw,
+int mtk_typec_switch_set(struct typec_switch_dev *sw,
 			      enum typec_orientation orientation)
 {
 	struct typec_mux_switch *mux_sw = typec_switch_get_drvdata(sw);
@@ -248,7 +253,7 @@ static int mtk_typec_switch_set(struct typec_switch_dev *sw,
 
 	list_for_each_entry(typec_sw, &switch_list, list) {
 		if (!IS_ERR_OR_NULL(typec_sw->sw))
-			typec_switch_set(typec_sw->sw, orientation);
+			typec_sw->set(typec_sw->sw, orientation);
 	}
 
 	mux_sw->orientation = orientation;
@@ -257,6 +262,7 @@ static int mtk_typec_switch_set(struct typec_switch_dev *sw,
 
 	return ret;
 }
+EXPORT_SYMBOL_GPL(mtk_typec_switch_set);
 
 static int proc_switch_show(struct seq_file *s, void *unused)
 {

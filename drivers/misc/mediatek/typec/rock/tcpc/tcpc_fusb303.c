@@ -2625,7 +2625,7 @@ static void fusb303_remove(struct i2c_client *client)
 	struct device *cdev = &client->dev;
 	if (!chip) {
 		pr_err("%s : chip is null\n", __func__);
-		return -ENODEV;
+		return;
 	}
 	if (chip->irq_gpio > 0)
 		devm_free_irq(cdev, chip->irq_gpio, chip);

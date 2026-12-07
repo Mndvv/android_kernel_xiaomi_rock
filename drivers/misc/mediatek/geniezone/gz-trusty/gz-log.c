@@ -21,6 +21,7 @@
  */
 
 #include <linux/platform_device.h>
+#include <linux/panic_notifier.h>
 #include <gz-trusty/smcall.h>
 #include <gz-trusty/trusty.h>
 #include <linux/notifier.h>

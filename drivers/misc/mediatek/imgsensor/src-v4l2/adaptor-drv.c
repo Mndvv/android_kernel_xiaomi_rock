@@ -1019,9 +1019,9 @@ static const struct v4l2_subdev_internal_ops imgsensor_internal_ops = {
 	.close = imgsensor_close,
 };
 
-static int imgsensor_get_temp(void *data, int *temperature)
+static int imgsensor_get_temp(struct thermal_zone_device *tz, int *temperature)
 {
-	struct adaptor_ctx *ctx = data;
+	struct adaptor_ctx *ctx = thermal_zone_device_priv(tz);
 
 #ifdef IMGSENSOR_USE_PM_FRAMEWORK
 	if (pm_runtime_get_if_in_use(ctx->dev) == 0) {

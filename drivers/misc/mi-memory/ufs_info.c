@@ -1,5 +1,6 @@
 
 #include <linux/device.h>
+#include <linux/blk-mq.h>
 #include <linux/slab.h>
 #include <scsi/scsi_device.h>
 #include <scsi/scsi.h>
@@ -192,6 +193,26 @@ int ufs_read_desc_param(struct ufs_hba *hba, enum desc_idn desc_id, u8 desc_inde
 	}
 
 	return ret;
+}
+
+static int mi_scsi_execute(struct scsi_device *sdev, const unsigned char *cmd,
+			   enum dma_data_direction dir, void *buffer,
+			   unsigned int bufflen, unsigned char *sense,
+			   struct scsi_sense_hdr *sshdr, int timeout, int retries,
+			   int flags, blk_mq_req_flags_t rq_flags, int *resid)
+{
+	struct scsi_exec_args args = {
+		.sense = sense,
+		.sense_len = sense ? SCSI_SENSE_BUFFERSIZE : 0,
+		.sshdr = sshdr,
+		.req_flags = rq_flags,
+		.scmd_flags = flags,
+		.resid = resid,
+	};
+	blk_opf_t opf = (dir == DMA_FROM_DEVICE) ? REQ_OP_DRV_OUT : REQ_OP_DRV_IN;
+
+	return scsi_execute_cmd(sdev, cmd, opf, buffer, bufflen, timeout,
+				retries, &args);
 }
 
 static int _scsi_execute(struct scsi_device *sdev, const unsigned char *cmd,
@@ -787,8 +808,8 @@ int scsi_ymtc_hr(struct scsi_device *sdev, char *hr, int len)
 	buff =  kzalloc(len_buff, GFP_KERNEL);
 	buff[0] = 1;
 	/* L19A code for HQ-218180 by xukai at 2022/06/22 start */
-	result = scsi_execute(sdev, write_buffer_1, DMA_TO_DEVICE, NULL,
-				  0, NULL, &sshdr, 30 * HZ, 3, 0, RQF_PM, NULL);
+	result = mi_scsi_execute(sdev, write_buffer_1, DMA_TO_DEVICE, NULL,
+				  0, NULL, &sshdr, 30 * HZ, 3, 0, BLK_MQ_REQ_PM, NULL);
 	if (result) {
 		pr_err("ufs: hr write buffer 1  error 0x%x\n", result);
 		pr_err("sense hr write key:0x%x; asc:0x%x; ascq:0x%x\n", (int)sshdr.sense_key, (int)sshdr.asc, (int)sshdr.ascq);
@@ -796,8 +817,8 @@ int scsi_ymtc_hr(struct scsi_device *sdev, char *hr, int len)
 	}
 	//msleep(50);
 
-	result = scsi_execute(sdev, write_buffer_2, DMA_TO_DEVICE, buff,
-				  len_buff, NULL, &sshdr, 30 * HZ, 3, 0, RQF_PM, NULL);
+	result = mi_scsi_execute(sdev, write_buffer_2, DMA_TO_DEVICE, buff,
+				  len_buff, NULL, &sshdr, 30 * HZ, 3, 0, BLK_MQ_REQ_PM, NULL);
 	if (result) {
 		pr_err("ufs: hr write buffer 2  error 0x%x\n", result);
 		pr_err("sense hr write key:0x%x; asc:0x%x; ascq:0x%x\n", (int)sshdr.sense_key, (int)sshdr.asc, (int)sshdr.ascq);
@@ -805,8 +826,8 @@ int scsi_ymtc_hr(struct scsi_device *sdev, char *hr, int len)
 	}
 	//msleep(50);
   	memset(buff, 0 ,len_buff);
-	result = scsi_execute(sdev, read_buffer, DMA_FROM_DEVICE, buff,
-				  len_buff, NULL, &sshdrr, 30 * HZ, 3, 0, RQF_PM, NULL);
+	result = mi_scsi_execute(sdev, read_buffer, DMA_FROM_DEVICE, buff,
+				  len_buff, NULL, &sshdrr, 30 * HZ, 3, 0, BLK_MQ_REQ_PM, NULL);
 	/* L19A code for HQ-218180 by xukai at 2022/06/22 end */
 	if (result) {
 		pr_err("ufs: hr read buffer error 0x%x\n", result);

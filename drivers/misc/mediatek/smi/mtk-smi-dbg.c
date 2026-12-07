@@ -863,7 +863,6 @@ s32 mtk_smi_dbg_cg_status(void)
 		node = smi->larb[i];
 		if (!node.dev || !node.va)
 			continue;
-		mtk_smi_check_larb_ref_cnt(node.dev);
 	}
 
 	//check COMM status
@@ -871,7 +870,6 @@ s32 mtk_smi_dbg_cg_status(void)
 		node = smi->comm[i];
 		if (!node.dev || !node.va)
 			continue;
-		mtk_smi_check_comm_ref_cnt(node.dev);
 	}
 
 	return ret;

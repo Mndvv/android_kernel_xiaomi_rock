@@ -3260,3 +3260,5 @@ module_exit(mtk_vcu_driver_exit);
 
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("Mediatek Video Communication And Controller Unit driver");
+
+MODULE_IMPORT_NS(DMA_BUF);

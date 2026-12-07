@@ -4,6 +4,7 @@
  * Author: Kuan-Ying Lee <Kuan-Ying.Lee@mediatek.com>
  */
 
+#include <linux/module.h>
 #include "policy.h"
 
 DEBUG_SET_LEVEL(DEBUG_LEVEL_ERR);
@@ -113,3 +114,5 @@ void handle_mkp_err_action(uint32_t policy)
 		MKP_INFO("mkp error\n");
 	}
 }
+
+MODULE_IMPORT_NS(MINIDUMP);

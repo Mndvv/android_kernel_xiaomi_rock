@@ -241,13 +241,13 @@ static int scmi_tinysys_protocol_init(const struct scmi_protocol_handle *ph)
 
 	pinfo->version = version;
 
-	return ph->set_priv(ph, pinfo);
+	return ph->set_priv(ph, pinfo, pinfo->version);
 }
 
 const struct scmi_protocol scmi_tinysys_protocol = {
 	.id = SCMI_PROTOCOL_TINYSYS,
 	.owner = THIS_MODULE,
-	.init_instance = &scmi_tinysys_protocol_init,
+	.instance_init = &scmi_tinysys_protocol_init,
 	.ops = &tinysys_proto_ops,
 	.events = &tinysys_protocol_events,
 };

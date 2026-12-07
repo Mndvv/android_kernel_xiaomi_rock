@@ -3,6 +3,7 @@
  * Copyright (c) 2021 MediaTek Inc.
  */
 
+#include <linux/module.h>
 #include "vdec_fmt_dmabuf.h"
 #include "vdec_fmt_utils.h"
 
@@ -111,3 +112,4 @@ u64 fmt_translate_fd(u64 fd, u32 offset, struct dmabufmap map[], struct device *
 	return iova;
 }
 
+MODULE_IMPORT_NS(DMA_BUF);

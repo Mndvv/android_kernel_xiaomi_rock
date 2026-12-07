@@ -41,7 +41,7 @@ enum iommu_copy_type {
 	COPY_TYPE_NUM
 };
 
-enum iommu_atf_cmd {
+enum mtk_iommu_secure_atf_cmd {
 	SECURE_BANK_INIT,
 	SECURE_BANK_IRQ_EN,
 	SECURE_BANK_BACKUP,

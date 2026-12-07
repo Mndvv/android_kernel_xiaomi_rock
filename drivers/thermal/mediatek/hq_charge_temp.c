@@ -56,9 +56,9 @@ static int charge_thermal_adc_to_temp(struct charge_thermal_info *bti, int val)
 	return temp;
 }
 
-static int charge_thermal_get_temp(void *data, int *temp)
+static int charge_thermal_get_temp(struct thermal_zone_device *tz, int *temp)
 {
-	struct charge_thermal_info *bti = data;
+	struct charge_thermal_info *bti = thermal_zone_device_priv(tz);
 	int val;
 	int ret;
 

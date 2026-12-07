@@ -1171,3 +1171,4 @@ module_init(gz_init);
 module_exit(gz_exit);
 MODULE_LICENSE("GPL v2");
 
+MODULE_IMPORT_NS(DMA_BUF);

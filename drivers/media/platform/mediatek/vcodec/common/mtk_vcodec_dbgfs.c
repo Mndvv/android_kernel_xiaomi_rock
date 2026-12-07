@@ -4,6 +4,7 @@
  * Author: Yunfei Dong <yunfei.dong@mediatek.com>
  */
 
+#include <linux/module.h>
 #include <linux/debugfs.h>
 
 #include "mtk_vcodec_dbgfs.h"
@@ -229,3 +230,5 @@ EXPORT_SYMBOL_GPL(mtk_vcodec_dbgfs_deinit);
 
 MODULE_LICENSE("GPL v2");
 MODULE_DESCRIPTION("Mediatek video codec driver");
+
+MODULE_IMPORT_NS(DMA_BUF);

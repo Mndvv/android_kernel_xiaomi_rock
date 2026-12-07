@@ -12,6 +12,7 @@
 #include <linux/usb/typec_mux.h>
 
 #include "inc/tcpci_typec.h"
+#include "../mux/mux_switch.h"
 #if IS_ENABLED(CONFIG_MTK_CHARGER)
 #include <charger_class.h>
 #endif /* CONFIG_MTK_CHARGER */
@@ -95,7 +96,7 @@ static int pd_tcp_notifier_call(struct notifier_block *nb,
 
 		state.data = noti;
 		state.mode = TCP_NOTIFY_TYPEC_STATE;
-		typec_mux_set(rpmd->typec_port->mux, &state);
+		mtk_typec_mux_set(rpmd->typec_port->mux, &state);
 
 		if (old_state == TYPEC_UNATTACHED &&
 		    (new_state == TYPEC_ATTACHED_SNK ||
@@ -360,12 +361,12 @@ static int pd_tcp_notifier_call(struct notifier_block *nb,
 	case TCP_NOTIFY_AMA_DP_HPD_STATE:
 		state.data = noti;
 		state.mode = TCP_NOTIFY_AMA_DP_HPD_STATE;
-		typec_mux_set(rpmd->typec_port->mux, &state);
+		mtk_typec_mux_set(rpmd->typec_port->mux, &state);
 		break;
 	case TCP_NOTIFY_AMA_DP_STATE:
 		state.mode = TCP_NOTIFY_AMA_DP_STATE;
 		state.data = noti;
-		typec_mux_set(rpmd->typec_port->mux, &state);
+		mtk_typec_mux_set(rpmd->typec_port->mux, &state);
 		break;
 	default:
 		break;

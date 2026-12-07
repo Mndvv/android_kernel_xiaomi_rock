@@ -18,7 +18,9 @@ mediatek-drm-y := mtk_disp_aal.o \
 		  mtk_ethdr.o \
 		  mtk_mdp_rdma.o
 
-obj-$(CONFIG_DRM_MEDIATEK) += mediatek-drm.o
+# Upstream mediatek-drm.ko is not built: mediatek_v2/ below provides
+# mediatek-drm.ko with the vendor display stack for this SoC.
+# obj-$(CONFIG_DRM_MEDIATEK) += mediatek-drm.o
 
 mediatek-drm-hdmi-objs := mtk_cec.o \
 			  mtk_hdmi.o \

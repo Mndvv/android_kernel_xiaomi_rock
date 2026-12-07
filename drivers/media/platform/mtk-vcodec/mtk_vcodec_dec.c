@@ -3385,9 +3385,10 @@ const struct v4l2_ioctl_ops mtk_vdec_ioctl_ops = {
 	.vidioc_try_decoder_cmd = vidioc_try_decoder_cmd,
 };
 
-static void *mtk_vdec_dc_attach_dmabuf(struct device *dev, struct dma_buf *dbuf,
-	unsigned long size, enum dma_data_direction dma_dir)
+static void *mtk_vdec_dc_attach_dmabuf(struct vb2_buffer *vb, struct device *dev,
+	struct dma_buf *dbuf, unsigned long size)
 {
+	unsigned int dma_dir = vb->vb2_queue->dma_dir;
 	struct vb2_dc_buf *buf;
 	struct dma_buf_attachment *dba;
 
@@ -3502,3 +3503,4 @@ int mtk_vcodec_dec_queue_init(void *priv, struct vb2_queue *src_vq,
 
 MODULE_LICENSE("GPL v2");
 
+MODULE_IMPORT_NS(DMA_BUF);

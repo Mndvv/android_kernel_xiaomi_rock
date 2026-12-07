@@ -25,7 +25,7 @@
 #include "mtk_mdpm.h"
 #endif
 #if IS_ENABLED(CONFIG_MTK_GPUFREQ_V2)
-#include <mtk_gpufreq.h>
+#include <gpufreq_v2.h>
 #endif
 #include "mtk_pbm_gpu_cb.h"
 
@@ -173,11 +173,11 @@ static u32 cpu_power_to_freq(struct cpu_pbm_policy *pbm_policy, u32 power)
 		return 0;
 
 	for (i = pbm_policy->max_perf_state - 1; i > 0; i--) {
-		if (power >= pbm_policy->em_perf_state_from_pd(em)[i].power)
+		if (power >= em_perf_state_from_pd(pbm_policy->em)[i].power)
 			break;
 	}
 
-	return pbm_policy->em_perf_state_from_pd(em)[i].frequency;
+	return em_perf_state_from_pd(pbm_policy->em)[i].frequency;
 }
 
 static u32 cpu_freq_to_power(struct cpu_pbm_policy *pbm_policy, u32 freq)
@@ -188,11 +188,11 @@ static u32 cpu_freq_to_power(struct cpu_pbm_policy *pbm_policy, u32 freq)
 		return 0;
 
 	for (i = pbm_policy->max_perf_state - 1; i > 0; i--) {
-		if (freq >= pbm_policy->em_perf_state_from_pd(em)[i].frequency)
+		if (freq >= em_perf_state_from_pd(pbm_policy->em)[i].frequency)
 			break;
 	}
 
-	return pbm_policy->em_perf_state_from_pd(em)[i].power;
+	return em_perf_state_from_pd(pbm_policy->em)[i].power;
 }
 
 static void mtk_cpu_dlpt_set_limit_by_pbm(unsigned int limit_power)

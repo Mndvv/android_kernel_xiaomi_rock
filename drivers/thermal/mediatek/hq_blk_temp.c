@@ -75,9 +75,9 @@ static int blk_thermal_adc_to_temp(struct blk_thermal_info *bti, int val)
 	return temp;
 }
 
-static int blk_thermal_get_temp(void *data, int *temp)
+static int blk_thermal_get_temp(struct thermal_zone_device *tz, int *temp)
 {
-	struct blk_thermal_info *bti = data;
+	struct blk_thermal_info *bti = thermal_zone_device_priv(tz);
 	int val;
 	int ret;
 

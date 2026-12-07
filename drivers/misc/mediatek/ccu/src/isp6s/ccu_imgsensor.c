@@ -3,6 +3,7 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 
+#include <linux/module.h>
 #include <linux/types.h>
 #include "ccu_cmn.h"
 #include "ccu_imgsensor_if.h"
@@ -93,3 +94,5 @@ void ccu_get_sensor_name(char **sensor_name)
 	sensor_name[4] =
 	g_ccu_sensor_info[IMGSENSOR_SENSOR_IDX_SUB2].sensor_name_string;
 }
+
+MODULE_IMPORT_NS(DMA_BUF);

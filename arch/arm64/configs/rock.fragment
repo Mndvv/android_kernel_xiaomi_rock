@@ -191,7 +191,9 @@ CONFIG_MTK_GPU_MT6879_SUPPORT=m
 CONFIG_MTK_GPU_MT6893_SUPPORT=m
 CONFIG_MTK_GPU_MT6895_SUPPORT=m
 CONFIG_MTK_GPU_MT6983_SUPPORT=m
-CONFIG_MTK_GPUFREQ_V2=y
+# The GPU DVFS v2 headers (mtk_gpufreq.h) are not part of this tree; the two
+# MTK consumers (mtk_pbm, thermal_interface) include them under this option.
+# CONFIG_MTK_GPUFREQ_V2=y
 CONFIG_MTK_GPU_COMMON_DVFS_SUPPORT=y
 CONFIG_MTK_IMGSENSOR=m
 CONFIG_MTK_IMGSENSOR_PLATFORM_SUPPORT=y
@@ -697,3 +699,30 @@ CONFIG_FRAME_WARN=8192
 CONFIG_SHADOW_CALL_STACK=y
 #================================= End Clang compatibility =====================
 #================================= Others end ====================================
+
+#
+# 6.6 port: stacks disabled until each gets its own porting pass.
+#
+# None of these is needed to boot, and each hits an API redesign rather than a
+# rename, so they are parked here instead of blocking a green modules build:
+#   MTK_AEE_IPANIC      mrdump_helper.c uses autogroup_path() and struct page
+#                       internals that are kernel-private since 6.6.
+#   MTK_GZ_LOG          registers against panic_notifier_list, which is no
+#                       longer exported to modules.
+#   TEE_PERF_SUPPORT    the optee_* client interface changed arity (/dev/teepriv0).
+#   MTK_APUSYS_SUPPORT  apu_rproc.c calls rproc_alloc() without the firmware
+#                       argument 6.6 requires.
+#   MI_MEMORY_SYSFS     ufs_info.c calls scsi_execute(), removed in 6.6.
+#   MTK_HANG_DETECT     unwind uses struct stackframe from the kernel-private
+#                       arch/arm64/include/asm/stacktrace.h.
+#
+# CONFIG_MTK_AEE_IPANIC is not set
+# CONFIG_MTK_GZ_LOG is not set
+# CONFIG_TEE_PERF_SUPPORT is not set
+# CONFIG_MTK_APUSYS_SUPPORT is not set
+# CONFIG_MI_MEMORY_SYSFS is not set
+# CONFIG_MTK_HANG_DETECT is not set
+
+# Vendor init annotations cross section boundaries (6.6 modpost made
+# this fatal); downstream vendor trees ship it downgraded to a warning.
+CONFIG_SECTION_MISMATCH_WARN_ONLY=y

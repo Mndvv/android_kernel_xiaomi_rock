@@ -190,7 +190,8 @@ static int apu_dram_boot_init(struct mtk_apu *apu)
 		/* Map reserved code buffer to APU_SEC_FW_IOVA */
 		ret = iommu_map(domain, APU_SEC_FW_IOVA,
 				apu->apusys_sec_mem_start,
-				apu->apusys_sec_mem_size, IOMMU_READ|IOMMU_WRITE);
+				apu->apusys_sec_mem_size, IOMMU_READ|IOMMU_WRITE,
+				GFP_KERNEL);
 		if (ret) {
 			dev_info(dev, "%s: iommu_map fail(%d)\n", __func__, ret);
 			return ret;
@@ -228,7 +229,7 @@ static int apu_dram_boot_init(struct mtk_apu *apu)
 			__func__, sgt.nents, sgt.orig_nents);
 		/* Map sg_list to MD32_BOOT_ADDR */
 		map_sg_sz = iommu_map_sg(domain, iova, sgt.sgl,
-			sgt.nents, IOMMU_READ|IOMMU_WRITE);
+			sgt.nents, IOMMU_READ|IOMMU_WRITE, GFP_KERNEL);
 		dev_info(dev, "%s: sgt.nents = %d, sgt.orig_nents = %d\n",
 			__func__, sgt.nents, sgt.orig_nents);
 		dev_info(dev, "%s: map_sg_sz = %d\n", __func__, map_sg_sz);

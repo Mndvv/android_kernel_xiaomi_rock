@@ -314,7 +314,7 @@ EXPORT_SYMBOL(cpufreq_idle_cpu_lock);
 static unsigned long sugov_get_util(struct sugov_cpu *sg_cpu)
 {
 	struct rq *rq = cpu_rq(sg_cpu->cpu);
-	unsigned long util = cpu_util_cfs(rq);
+	unsigned long util = cpu_util_cfs(sg_cpu->cpu);
 	unsigned long max = capacity_orig_of(sg_cpu->cpu);
 	int rt_throttled_toggle = 0;
 

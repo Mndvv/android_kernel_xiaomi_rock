@@ -11,7 +11,12 @@
 
 #if IS_ENABLED(CONFIG_MTK_SMI)
 
-/* enum iommu_atf_cmd lives in iommu_secure.c */
+/* ATF command ids, shared with the secure monitor (mtk_iommu ABI) */
+enum iommu_atf_cmd {
+	IOMMU_ATF_CMD_CONFIG_SMI_LARB,		/* For mm master to en/disable iommu */
+	IOMMU_ATF_CMD_CONFIG_INFRA_IOMMU,	/* For infra master through iommu */
+	IOMMU_ATF_CMD_MAX,
+};
 #define MTK_SMI_MMU_EN(port)	BIT(port)
 
 struct mtk_smi_larb_iommu {

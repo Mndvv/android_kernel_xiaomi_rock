@@ -255,6 +255,9 @@ ld_flags       = $(KBUILD_LDFLAGS) $(ldflags-y) $(LDFLAGS_$(@F))
 # ANDROID: Allow DTC_INCLUDE to be set by the BUILD_CONFIG. This allows one to
 # compile an out-of-tree device tree.
 DTC_INCLUDE    += $(srctree)/scripts/dtc/include-prefixes
+# MediaTek vendor DTS files include "mediatek/foo.dtsi" relative to the
+# arch dts directory.
+DTC_INCLUDE    += $(srctree)/arch/$(SRCARCH)/boot/dts
 
 dtc_cpp_flags  = -Wp,-MMD,$(depfile).pre.tmp -nostdinc                    \
 		 $(addprefix -I,$(DTC_INCLUDE))                          \

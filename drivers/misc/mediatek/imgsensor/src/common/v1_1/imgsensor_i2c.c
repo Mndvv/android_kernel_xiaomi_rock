@@ -89,14 +89,15 @@ static const struct of_device_id gof_device_id_7[] = {
 
 #endif
 
-static int imgsensor_get_temp(void *data, int *temperature)
+static int imgsensor_get_temp(struct thermal_zone_device *tz,
+			      int *temperature)
 {
 	u32 ret;
 	u8 valid;
 	s32 temp;
 
 	ret = Get_Camera_Temperature(
-		(enum CAMERA_DUAL_CAMERA_SENSOR_ENUM)data,
+		(enum CAMERA_DUAL_CAMERA_SENSOR_ENUM)tz->devdata,
 		&valid, &temp);
 
 	if (ret != IMGSENSOR_RETURN_SUCCESS ||

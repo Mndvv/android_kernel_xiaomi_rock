@@ -509,7 +509,7 @@ void check_for_migration(struct task_struct *p)
 
 		raw_spin_lock(&migration_lock);
 		rcu_read_lock();
-		new_cpu = p->sched_class->select_task_rq(p, cpu, SD_BALANCE_WAKE, 0);
+		new_cpu = p->sched_class->select_task_rq(p, cpu, 0);
 		rcu_read_unlock();
 
 		if ((new_cpu < 0) ||
@@ -550,7 +550,7 @@ void hook_scheduler_tick(void *data, struct rq *rq)
 }
 
 void mtk_hook_after_enqueue_task(void *data, struct rq *rq,
-				struct task_struct *p)
+				struct task_struct *p, int enqueued)
 {
 	struct update_util_data *fdata;
 	bool should_update = false;

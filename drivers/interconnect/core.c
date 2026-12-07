@@ -441,6 +441,41 @@ struct icc_path *devm_of_icc_get(struct device *dev, const char *name)
 }
 EXPORT_SYMBOL_GPL(devm_of_icc_get);
 
+static struct icc_node *icc_find_node_by_id(int id)
+{
+	struct icc_provider *provider;
+	struct icc_node *node;
+
+	list_for_each_entry(provider, &icc_providers, provider_list)
+		list_for_each_entry(node, &provider->nodes, node_list)
+			if (node->id == id)
+				return node;
+
+	return NULL;
+}
+
+/*
+ * MediaTek's vendor interconnect bindings address endpoints by their global
+ * ID instead of by a consumer DT index, so expose a lookup that takes IDs
+ * and reuse the core's path resolution.
+ */
+struct icc_path *icc_get_by_id(struct device *dev, const int src_id,
+			       const int dst_id)
+{
+	struct icc_node *src, *dst;
+	struct icc_path *path = ERR_PTR(-ENODEV);
+
+	mutex_lock(&icc_lock);
+	src = icc_find_node_by_id(src_id);
+	dst = icc_find_node_by_id(dst_id);
+	if (src && dst)
+		path = path_find(dev, src, dst);
+	mutex_unlock(&icc_lock);
+
+	return path;
+}
+EXPORT_SYMBOL_GPL(icc_get_by_id);
+
 /**
  * of_icc_get_by_index() - get a path handle from a DT node based on index
  * @dev: device pointer for the consumer device

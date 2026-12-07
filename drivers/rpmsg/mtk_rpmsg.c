@@ -236,7 +236,7 @@ static void mtk_register_device_work_function(struct work_struct *register_work)
 	mutex_unlock(&subdev->channels_lock);
 }
 
-static int mtk_rpmsg_create_device(struct mtk_rpmsg_rproc_subdev *mtk_subdev,
+static int mtk_rpmsg_ns_create_device(struct mtk_rpmsg_rproc_subdev *mtk_subdev,
 				   char *name, u32 addr)
 {
 	struct mtk_rpmsg_channel_info *info;
@@ -286,7 +286,7 @@ static int mtk_rpmsg_ns_cb(struct rpmsg_device *rpdev, void *data, int len,
 
 	dev_info(dev, "creating channel %s addr 0x%x\n", msg->name, msg->addr);
 
-	ret = mtk_rpmsg_create_device(mtk_subdev, msg->name, msg->addr);
+	ret = mtk_rpmsg_ns_create_device(mtk_subdev, msg->name, msg->addr);
 	if (ret) {
 		dev_err(dev, "create rpmsg device failed\n");
 		return ret;

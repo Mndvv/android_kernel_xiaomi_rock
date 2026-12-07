@@ -2920,8 +2920,8 @@ EXPORT_SYMBOL(tcpc_typec_handle_wd);
 int tcpc_typec_handle_fod(struct tcpc_device *tcpc,
 			  enum tcpc_fod_status fod)
 {
-	int ret;
 	enum tcpc_fod_status fod_old = tcpc->typec_fod;
+	int ret;
 
 	if (!(tcpc->tcpc_flags & TCPC_FLAGS_FOREIGN_OBJECT_DETECTION))
 		return 0;
@@ -2958,7 +2958,11 @@ int tcpc_typec_handle_fod(struct tcpc_device *tcpc,
 	TYPEC_NEW_STATE(typec_foreign_object_protection);
 	tcpc->typec_attach_new = TYPEC_UNATTACHED;
 	ret = tcpci_set_cc(tcpc, TYPEC_CC_OPEN);
+	if (ret < 0)
+		TYPEC_INFO("set cc open failed %d\n", ret);
 	ret = tcpci_set_cc_hidet(tcpc, true);
+	if (ret < 0)
+		TYPEC_INFO("set cc hidet failed %d\n", ret);
 out:
 	tcpci_notify_fod_status(tcpc);
 	if (tcpc->typec_state == typec_foreign_object_protection) {
