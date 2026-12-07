@@ -12,6 +12,9 @@
 #include "mtk_drm_fb.h"
 #include "mtk_drm_gem.h"
 #include "mtk_drm_crtc.h"
+#include <drm/drm_mode_config.h>
+#include <uapi/drm/drm_fourcc.h>
+#include <drm/drm_framebuffer.h>
 
 /*
  * mtk specific framebuffer structure.

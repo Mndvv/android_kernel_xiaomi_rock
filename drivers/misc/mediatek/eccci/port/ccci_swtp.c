@@ -24,6 +24,8 @@
 #include <linux/proc_fs.h>
 #include <linux/input/mt.h>
 #include <linux/input.h>
+#include <linux/seq_file.h>
+#include <linux/kernfs.h>
 /* Huaqin modify for HQ-193847 by liunianliang at 2022/03/25 end */
 
 /* must keep ARRAY_SIZE(swtp_of_match) = ARRAY_SIZE(irq_name) */

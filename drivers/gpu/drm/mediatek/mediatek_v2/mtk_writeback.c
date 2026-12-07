@@ -15,6 +15,8 @@
 #include "mtk_drm_fb.h"
 #include "mtk_writeback.h"
 #include <drm/drm_fourcc.h>
+#include <drm/drm_framebuffer.h>
+#include <drm/drm_modeset_helper_vtables.h>
 
 #define DISP_REG_WDMA_DST_ADDR 0x0f00
 

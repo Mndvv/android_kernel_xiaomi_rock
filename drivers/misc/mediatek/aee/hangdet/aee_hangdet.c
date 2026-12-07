@@ -32,6 +32,7 @@
 #include <mt-plat/mrdump.h>
 #include "mrdump_helper.h"
 #include "mrdump_private.h"
+#include <linux/sched/debug.h>
 
 #if IS_ENABLED(CONFIG_MTK_TICK_BROADCAST_DEBUG)
 extern void mt_irq_dump_status(unsigned int irq);

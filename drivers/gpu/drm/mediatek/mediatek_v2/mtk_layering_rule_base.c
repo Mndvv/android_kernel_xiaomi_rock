@@ -37,6 +37,7 @@
 
 #include "../mml/mtk-mml.h"
 #include "../mml/mtk-mml-drm-adaptor.h"
+#include <uapi/drm/drm_fourcc.h>
 
 extern unsigned int g_mml_mode;
 

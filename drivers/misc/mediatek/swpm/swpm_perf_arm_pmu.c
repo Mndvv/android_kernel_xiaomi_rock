@@ -12,6 +12,7 @@
 #include <linux/workqueue.h>
 
 #include <swpm_perf_arm_pmu.h>
+#include <linux/perf/arm_pmuv3.h>
 
 static unsigned int swpm_arm_pmu_status;
 static unsigned int swpm_arm_dsu_pmu_status;

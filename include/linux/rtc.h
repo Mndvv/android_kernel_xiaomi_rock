@@ -266,4 +266,6 @@ int rtc_add_groups(struct rtc_device *rtc, const struct attribute_group **grps)
 	return 0;
 }
 #endif
+
+
 #endif /* _LINUX_RTC_H_ */
