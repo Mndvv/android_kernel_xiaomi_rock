@@ -10,6 +10,7 @@
 #include <linux/io.h>
 #include <linux/mfd/syscon.h>
 #include <linux/module.h>
+#include <linux/notifier.h>
 #include <linux/of.h>
 #include <linux/of_address.h>
 #include <linux/platform_device.h>
@@ -19,6 +20,39 @@
 #include "clk-mtk.h"
 #include "clk-gate.h"
 #include "clk-mux.h"
+
+static ATOMIC_NOTIFIER_HEAD(mtk_clk_notifier_list);
+
+int register_mtk_clk_notifier(struct notifier_block *nb)
+{
+	return atomic_notifier_chain_register(&mtk_clk_notifier_list, nb);
+}
+EXPORT_SYMBOL_GPL(register_mtk_clk_notifier);
+
+int unregister_mtk_clk_notifier(struct notifier_block *nb)
+{
+	return atomic_notifier_chain_unregister(&mtk_clk_notifier_list, nb);
+}
+EXPORT_SYMBOL_GPL(unregister_mtk_clk_notifier);
+
+int mtk_clk_notify(struct regmap *regmap, struct regmap *hwv_regmap,
+		   const char *name, u32 ofs, u32 id, u32 shift, int event_type)
+{
+	struct clk_event_data clke = {
+		.event_type = event_type,
+		.regmap = regmap,
+		.hwv_regmap = hwv_regmap,
+		.name = name,
+		.ofs = ofs,
+		.id = id,
+		.shift = shift,
+	};
+
+	atomic_notifier_call_chain(&mtk_clk_notifier_list, 0, &clke);
+
+	return 0;
+}
+EXPORT_SYMBOL_GPL(mtk_clk_notify);
 
 const struct mtk_gate_regs cg_regs_dummy = { 0, 0, 0 };
 EXPORT_SYMBOL_GPL(cg_regs_dummy);
