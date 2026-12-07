@@ -13,7 +13,7 @@ CONFIG_MTK_DVFSRC_HELPER=m
 CONFIG_MTK_DVFSRC_MET_MT6873=m
 CONFIG_DMABUF_HEAPS_MTK_MM=m
 CONFIG_DMABUF_HEAPS_SYSTEM=m
-CONFIG_DMABUF_HEAPS_DEBUG=m
+# [kleaf] CONFIG_DMABUF_HEAPS_DEBUG=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
 CONFIG_BATTERY_MT6358=m
 CONFIG_MTK_BATTERY_OC_POWER_THROTTLING=m
 CONFIG_MTK_BATTERY_PERCENT_THROTTLING=m
@@ -38,16 +38,16 @@ CONFIG_MTK_V4L2_LENS=m
 CONFIG_HAVE_MTK_ENABLE_GENIEZONE=y
 CONFIG_MTK_ENABLE_GENIEZONE=m
 CONFIG_MTK_GZ_MAIN=m
-CONFIG_MTK_GZ_LOG=m
+# [kleaf] CONFIG_MTK_GZ_LOG=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
 CONFIG_MTK_GZ_VIRTIO=m
 CONFIG_MTK_GZ_VIRTIO_IPC=m
 CONFIG_MTK_GZ_IRQ=m
 CONFIG_MTK_GZ_TZ_SYSTEM=m
 CONFIG_HAVE_MTK_GZ_LOG=y
 CONFIG_MTK_AEE_FEATURE=m
-CONFIG_MTK_AEE_AED=m
-CONFIG_MTK_AEE_HANGDET=m
-CONFIG_MTK_AEE_IPANIC=m
+# [kleaf] CONFIG_MTK_AEE_AED=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] CONFIG_MTK_AEE_HANGDET=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] CONFIG_MTK_AEE_IPANIC=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
 CONFIG_MTK_BTM_SUPPORT=m
 CONFIG_MTK_BTM_V1=m
 CONFIG_MTK_DRAM_LOG_STORE=m
@@ -94,7 +94,7 @@ CONFIG_UFSHID_POC=y
 CONFIG_UFSHID_DEBUG=y
 CONFIG_UFSRINGBUF=y
 CONFIG_UFSRINGBUF_POC=y
-CONFIG_RPMB=m
+# [kleaf] CONFIG_RPMB=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
 CONFIG_KEYBOARD_MTK_KPD=m
 CONFIG_KEYBOARD_MTK_PMIC=m
 CONFIG_TOUCHSCREEN_MT6983_ALPHA_SUPPORT=m
@@ -191,9 +191,10 @@ CONFIG_MTK_GPU_MT6879_SUPPORT=m
 CONFIG_MTK_GPU_MT6893_SUPPORT=m
 CONFIG_MTK_GPU_MT6895_SUPPORT=m
 CONFIG_MTK_GPU_MT6983_SUPPORT=m
-# The GPU DVFS v2 headers (mtk_gpufreq.h) are not part of this tree; the two
-# MTK consumers (mtk_pbm, thermal_interface) include them under this option.
-# CONFIG_MTK_GPUFREQ_V2=y
+# GPU DVFS v2. This must stay on: the ged driver's v1 shim (ged_gpufreq_v1.o)
+# still includes the retired mtk_gpufreq.h, while the v2 path uses gpufreq_v2.h
+# and is what this tree actually ports.
+CONFIG_MTK_GPUFREQ_V2=y
 CONFIG_MTK_GPU_COMMON_DVFS_SUPPORT=y
 CONFIG_MTK_IMGSENSOR=m
 CONFIG_MTK_IMGSENSOR_PLATFORM_SUPPORT=y
@@ -347,11 +348,11 @@ CONFIG_COMMON_CLK_MT6983_MDPSYS=m
 CONFIG_COMMON_CLK_MT6983_MFG=m
 CONFIG_COMMON_CLK_MT6983_MMSYS=m
 CONFIG_COMMON_CLK_MT6983_CAM=m
-CONFIG_COMMON_CLK_MTK_FREQ_HOPPING=m
-CONFIG_COMMON_CLK_MTK_FREQ_HOPPING_MCUPM=y
-CONFIG_COMMON_CLK_MTK_FREQ_HOPPING_GPUEB=y
-CONFIG_MTK_APUSYS_SUPPORT=m
-CONFIG_MTK_APUSYS_DEBUG=y
+# [kleaf] CONFIG_COMMON_CLK_MTK_FREQ_HOPPING=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] CONFIG_COMMON_CLK_MTK_FREQ_HOPPING_MCUPM=y   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] CONFIG_COMMON_CLK_MTK_FREQ_HOPPING_GPUEB=y   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] CONFIG_MTK_APUSYS_SUPPORT=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] CONFIG_MTK_APUSYS_DEBUG=y   (symbol not declared in the 6.6 Kconfig; kept as a note)
 CONFIG_MTK_APUSYS_RT_SUPPORT=y
 CONFIG_MTK_APUSYS_MDLA_SUPPORT=y
 CONFIG_MTK_APUSYS_VPU=y
@@ -414,7 +415,7 @@ CONFIG_PHY_MTK_XSPHY=m
 CONFIG_PHY_MTK_FPGAPHY=m
 CONFIG_MTK_DEVINFO=m
 CONFIG_TEE=m
-CONFIG_TEE_PERF_SUPPORT=m
+# [kleaf] CONFIG_TEE_PERF_SUPPORT=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
 CONFIG_TRUSTONIC_TEE_SUPPORT=m
 CONFIG_MICROTRUST_TEE_SUPPORT=m
 CONFIG_MTK_TEE_GP_SUPPORT=y
@@ -435,13 +436,13 @@ CONFIG_MTK_LPM_MT6789=m
 CONFIG_MTK_LPM_GS_DUMP_SUPPORT=y
 CONFIG_MTK_PMSR=m
 CONFIG_MTK_SWPM_PERF_ARMV8_PMU=m
-CONFIG_MTK_SWPM_MODULE=m
-CONFIG_MTK_SWPM_MT6983=m
-CONFIG_MTK_SWPM_MT6893=m
-CONFIG_MTK_SWPM_MT6879=m
-CONFIG_MTK_SWPM_MT6895=m
-CONFIG_MTK_SWPM_MT6855=m
-CONFIG_MTK_SWPM_MT6789=m
+# [kleaf] CONFIG_MTK_SWPM_MODULE=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] CONFIG_MTK_SWPM_MT6983=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] CONFIG_MTK_SWPM_MT6893=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] CONFIG_MTK_SWPM_MT6879=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] CONFIG_MTK_SWPM_MT6895=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] CONFIG_MTK_SWPM_MT6855=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] CONFIG_MTK_SWPM_MT6789=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
 CONFIG_MTK_SLBC=m
 CONFIG_MTK_SLBC_MT6893=m
 CONFIG_MTK_SLBC_MT6983=m
@@ -512,7 +513,7 @@ CONFIG_MTK_SOCINFO=m
 CONFIG_ARM_DSU_PMU=m
 CONFIG_MTK_CAM_CAL=m
 CONFIG_MTK_DBGTOP=m
-CONFIG_MTK_HANG_DETECT=m
+# [kleaf] CONFIG_MTK_HANG_DETECT=m   (symbol not declared in the 6.6 Kconfig; kept as a note)
 CONFIG_MTK_HANG_DETECT_DB=y
 CONFIG_MFD_MT6375=m
 CONFIG_MEDIATEK_MT6375_ADC=m
@@ -644,7 +645,7 @@ CONFIG_MTK_BATTERY_SYSFS=m
 # CONFIG_HPB_ERR_INJECTION is not set
 CONFIG_F2FS_FS=y
 CONFIG_F2FS_FS_SECURITY=y
-CONFIG_MI_MEMORY_SYSFS=m
+# CONFIG_MI_MEMORY_SYSFS is not set
 #=============================== BSP-Memory end ==================================
 
 
@@ -716,12 +717,11 @@ CONFIG_SHADOW_CALL_STACK=y
 #   MTK_HANG_DETECT     unwind uses struct stackframe from the kernel-private
 #                       arch/arm64/include/asm/stacktrace.h.
 #
-# CONFIG_MTK_AEE_IPANIC is not set
-# CONFIG_MTK_GZ_LOG is not set
-# CONFIG_TEE_PERF_SUPPORT is not set
-# CONFIG_MTK_APUSYS_SUPPORT is not set
-# CONFIG_MI_MEMORY_SYSFS is not set
-# CONFIG_MTK_HANG_DETECT is not set
+# [kleaf] # CONFIG_MTK_AEE_IPANIC is not set   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] # CONFIG_MTK_GZ_LOG is not set   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] # CONFIG_TEE_PERF_SUPPORT is not set   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] # CONFIG_MTK_APUSYS_SUPPORT is not set   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] # CONFIG_MTK_HANG_DETECT is not set   (symbol not declared in the 6.6 Kconfig; kept as a note)
 
 # Vendor init annotations cross section boundaries (6.6 modpost made
 # this fatal); downstream vendor trees ship it downgraded to a warning.
@@ -730,7 +730,7 @@ CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 # rpmb-mtk.ko needs the MicroTrust MobiCore mc_* API; that driver is
 # not part of this tree (no drivers/tee/gud sources), so the module
 # cannot link. Keys fall back to the TEE path once gud is ported.
-# CONFIG_RPMB is not set
+# [kleaf] # CONFIG_RPMB is not set   (symbol not declared in the 6.6 Kconfig; kept as a note)
 
 # DRM v2 helpers and the TI LMU high-brightness hooks the DSI driver uses.
 CONFIG_TOUCHSCREEN_NT36672C=m
@@ -740,26 +740,26 @@ CONFIG_LEDS_LM3697=m
 # aee_aed/aee_hangdet: their symbol providers (aee_sram_printk, aee_is_enable,
 # aee_arch_vma_name, sysrq_sched_debug_show_at_AEE) live in the mrdump/AEE-IPANIC
 # and sched-debug code that is not part of this 6.6 port. Debug daemons only.
-# CONFIG_MTK_AEE_AED is not set
-# CONFIG_MTK_AEE_HANGDET is not set
+# [kleaf] # CONFIG_MTK_AEE_AED is not set   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] # CONFIG_MTK_AEE_HANGDET is not set   (symbol not declared in the 6.6 Kconfig; kept as a note)
 
 # swpm debug fs: swpm_dbg_fs_common.c calls mtk_gpueb_power_modle_cmd,
 # mtk_swpm_gpu_pm_start and mtk_ltr_gpu_pmu_stop, which are provided by the
 # mali/ged GPU modules that are not enabled for this port. Debug interface only.
-# CONFIG_MTK_SWPM_MODULE is not set
+# [kleaf] # CONFIG_MTK_SWPM_MODULE is not set   (symbol not declared in the 6.6 Kconfig; kept as a note)
 
 # Frequency hopping: the vendor clk-fhctl implementation (mtk_fh_set_rate and
 # friends) is not part of this 6.6 port. The GPU freq scaler programs
 # MFGPLL_CON1 directly instead; the GPUEB/MCUPM hopping variants go with it.
-# CONFIG_COMMON_CLK_MTK_FREQ_HOPPING is not set
-# CONFIG_COMMON_CLK_MTK_FREQ_HOPPING_GPUEB is not set
-# CONFIG_COMMON_CLK_MTK_FREQ_HOPPING_MCUPM is not set
+# [kleaf] # CONFIG_COMMON_CLK_MTK_FREQ_HOPPING is not set   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] # CONFIG_COMMON_CLK_MTK_FREQ_HOPPING_GPUEB is not set   (symbol not declared in the 6.6 Kconfig; kept as a note)
+# [kleaf] # CONFIG_COMMON_CLK_MTK_FREQ_HOPPING_MCUPM is not set   (symbol not declared in the 6.6 Kconfig; kept as a note)
 
 # dmabuf heap debugfs: mtk_heap_debug.c needs is_system_heap_dmabuf() and
 # dma_heap_normal_total, which only the vendor system_heap.c (replaced by the
 # upstream one here) provides. Debug interface only; mtk_dma_buf_set_name() now
 # lives in mtk_mm_heap.c so nothing real depends on it.
-# CONFIG_DMABUF_HEAPS_DEBUG is not set
+# [kleaf] # CONFIG_DMABUF_HEAPS_DEBUG is not set   (symbol not declared in the 6.6 Kconfig; kept as a note)
 
 # Vendor MT6358/MT6359 codec drivers. The 6.6 codecs/{mt6358,mt6359}.c are the
 # upstream ASoC drivers, which lack the MediaTek codec-ops API that the
@@ -767,3 +767,5 @@ CONFIG_LEDS_LM3697=m
 # drivers are restored here.
 CONFIG_SND_SOC_MT6358=m
 CONFIG_SND_SOC_MT6359=m
+# SPWM debugfs interface, built as a module in the working make config.
+CONFIG_MTK_SWPM_DBG_COMMON=m
