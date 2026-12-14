@@ -667,6 +667,30 @@ int mtk_fence_get_interface_timeline_id(void)
 	return MTK_TIMELINE_OUTPUT_INTERFACE_TIMELINE_ID;
 }
 
+void mtk_fence_get_layer_fence_state(unsigned int session_id,
+				     unsigned int layer_id,
+				     unsigned int *fence_idx,
+				     unsigned int *timeline_idx)
+{
+	struct mtk_fence_info *layer_info = NULL;
+
+	if (fence_idx)
+		*fence_idx = 0;
+	if (timeline_idx)
+		*timeline_idx = 0;
+
+	layer_info = _disp_sync_get_sync_info(session_id, layer_id);
+	if (layer_info == NULL)
+		return;
+
+	mutex_lock(&layer_info->sync_lock);
+	if (fence_idx)
+		*fence_idx = layer_info->fence_idx;
+	if (timeline_idx)
+		*timeline_idx = layer_info->timeline_idx;
+	mutex_unlock(&layer_info->sync_lock);
+}
+
 int mtk_fence_get_cached_layer_info(unsigned int session_id,
 				    unsigned int timeline_idx,
 				    unsigned int *layer_en, unsigned long *addr,

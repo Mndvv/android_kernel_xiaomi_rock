@@ -10,6 +10,7 @@
 #include "mtk_drm_drv.h"
 #include "mtk_drm_session.h"
 #include "mtk_drm_mmp.h"
+#include "mtk_fence.h"
 
 static DEFINE_MUTEX(disp_session_lock);
 
@@ -160,6 +161,9 @@ int mtk_session_set_mode(struct drm_device *dev, unsigned int session_mode)
 	if (session_id != -1)
 		mtk_crtc_cwb_path_disconnect(private->crtc[0]);
 
+	bool dc_before = (private->crtc[0]) ?
+		mtk_crtc_is_dc_mode(private->crtc[0]) : false;
+
 	/* For releasing HW resource purpose, the ddp mode should
 	 * switching reversely in some situation.
 	 * CRTC2 -> CRTC1 ->CRTC0
@@ -180,6 +184,31 @@ int mtk_session_set_mode(struct drm_device *dev, unsigned int session_mode)
 				mtk_crtc_path_switch(
 					private->crtc[i],
 					mode_tb[session_mode].ddp_mode[i], 1);
+		}
+	}
+
+	/* DC_MIRROR -> DL: the mirror path stops publishing interface fences
+	 * and its DC main-path update never runs again, so the last published
+	 * index is orphaned and userspace waits on it forever.
+	 * Release only the interface timeline; input layers may still be live.
+	 */
+	if (private->session_mode == MTK_DRM_SESSION_DC_MIRROR &&
+	    session_mode == MTK_DRM_SESSION_DL && private->crtc[0]) {
+		struct drm_crtc *crtc = private->crtc[0];
+		int sid = mtk_get_session_id(crtc);
+		int ifence = mtk_fence_get_interface_timeline_id();
+		unsigned int pub_idx = 0, sig_before = 0, sig_after = 0;
+
+		if (sid >= 0) {
+			mtk_fence_get_layer_fence_state(sid, ifence,
+							&pub_idx, &sig_before);
+			mtk_release_layer_fence(sid, ifence);
+			mtk_fence_get_layer_fence_state(sid, ifence,
+							&pub_idx, &sig_after);
+			DDPMSG("[DRM] %s: mode %u->%u dc %d->%d ifence L%d pub %u sig %u->%u\n",
+			       __func__, private->session_mode, session_mode,
+			       dc_before, mtk_crtc_is_dc_mode(crtc), ifence,
+			       pub_idx, sig_before, sig_after);
 		}
 	}
 

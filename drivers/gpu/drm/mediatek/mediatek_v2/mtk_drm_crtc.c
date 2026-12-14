@@ -96,6 +96,17 @@ static struct cmdq_pkt *sb_cmdq_handle;
 static unsigned int sb_backlight;
 
 struct timespec64 atomic_flush_tval;
+/* s143 diagnostics: latched trace after the "lyeblob lost" break */
+static unsigned int s143_ddp_left;
+static unsigned int s143_fence_left;
+static unsigned int s143_flush_left;
+static unsigned int s143_ddp_seq;
+/* s144: which call site still fires after the lyeblob-lost latch */
+unsigned int s144_check_left;
+unsigned int s144_commit_left;
+unsigned int s144_plane_left;
+static unsigned int s144_begin_left;
+static unsigned int s144_fence_left;
 struct timespec64 rdma_sof_tval;
 
 bool hdr_en;
@@ -712,6 +723,12 @@ static bool mtk_drm_crtc_mode_fixup(struct drm_crtc *crtc,
 				    const struct drm_display_mode *mode,
 				    struct drm_display_mode *adjusted_mode)
 {
+	if (s144_check_left) {
+		s144_check_left--;
+		DDPMSG("[S144] fixup ent c%d left%u\n",
+			drm_crtc_index(crtc), s144_check_left);
+	}
+
 	/* Nothing to do here, but this callback is mandatory. */
 	return true;
 }
@@ -3164,6 +3181,11 @@ void mtk_drm_crtc_mode_check(struct drm_crtc *crtc,
 {
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 	struct drm_display_mode *mode;
+	if (s144_check_left) {
+		s144_check_left--;
+		DDPMSG("[S144] modechk ent c%d left%u\n",
+			drm_crtc_index(crtc), s144_check_left);
+	}
 	struct mtk_crtc_state *old_mtk_state = NULL;
 	struct mtk_crtc_state *new_mtk_state = NULL;
 
@@ -3466,12 +3488,14 @@ static void mtk_crtc_frame_buffer_release(struct drm_crtc *crtc,
 {
 #ifndef CONFIG_MTK_DISP_NO_LK
 	struct drm_device *dev = NULL;
+	struct mtk_drm_private *priv = NULL;
 
 	if (disp_helper_get_stage() == DISP_HELPER_STAGE_NORMAL) {
 		if (already_free == true || IS_ERR_OR_NULL(crtc))
 			return;
 
-		if (index == 0 && hrt_valid == true) {
+		priv = crtc->dev->dev_private;
+		if (index == 0 && hrt_valid == true && priv->fb_info.fb_gem) {
 			/*free fb buf after the 1st valid input buffer is unused*/
 			DDPMSG("%s, free frame buffer\n", __func__);
 			dev = crtc->dev;
@@ -3515,6 +3539,16 @@ static void mtk_crtc_update_ddp_state(struct drm_crtc *crtc,
 	int index = drm_crtc_index(crtc);
 	int crtc_mask = 0x1 << index;
 	int need_skip = crtc_state->prop_val[CRTC_PROP_SKIP_CONFIG];
+	if (s143_ddp_left) {
+		s143_ddp_left--;
+		s143_ddp_seq++;
+		DDPMSG("[S143] ddp ent(%u) c%d pf%u lye%u pm%u act%d en%d skip%d left%u\n",
+			s143_ddp_seq, index,
+			crtc_state->prop_val[CRTC_PROP_PRES_FENCE_IDX], crtc_state->prop_val[CRTC_PROP_LYE_IDX],
+			(unsigned int)crtc->state->plane_mask,
+			crtc->state->active, crtc->state->enable, need_skip,
+			s143_ddp_left);
+	}
 	unsigned int prop_lye_idx;
 	unsigned int pan_disp_frame_weight = 4;
 	bool hrt_valid = false;
@@ -3526,6 +3560,19 @@ static void mtk_crtc_update_ddp_state(struct drm_crtc *crtc,
 				 list) {
 		if (lyeblob_ids->lye_idx > prop_lye_idx) {
 			DDPMSG("lyeblob lost ID:%d\n", prop_lye_idx);
+			s143_ddp_left = 30;
+			s143_fence_left = 30;
+			s143_flush_left = 30;
+			s144_check_left = 30;
+			s144_commit_left = 30;
+			s144_plane_left = 30;
+			s144_begin_left = 30;
+			s144_fence_left = 30;
+			DDPMSG("[S143] ddp exit lost c%d pf%u lye%u pm%u act%d en%d\n",
+				index,
+				crtc_state->prop_val[CRTC_PROP_PRES_FENCE_IDX], prop_lye_idx,
+				(unsigned int)crtc->state->plane_mask,
+				crtc->state->active, crtc->state->enable);
 			break;
 		} else if (lyeblob_ids->lye_idx == prop_lye_idx) {
 			if (index == 0) {
@@ -3544,10 +3591,16 @@ static void mtk_crtc_update_ddp_state(struct drm_crtc *crtc,
 			}
 
 			if (index == 2 && need_skip)
+			if (s143_ddp_left)
+				DDPMSG("[S143] ddp exit skip c%d left%u\n", index, s143_ddp_left);
 				break;
 			mtk_crtc_get_plane_comp_state(crtc, cmdq_handle);
 			mtk_crtc_atmoic_ddp_config(crtc, lyeblob_ids,
 						   cmdq_handle);
+			if (s143_ddp_left)
+				DDPMSG("[S143] ddp exit match c%d pf%u lye%u left%u\n", index,
+					crtc_state->prop_val[CRTC_PROP_PRES_FENCE_IDX],
+					prop_lye_idx, s143_ddp_left);
 			break;
 		} else if (lyeblob_ids->lye_idx < prop_lye_idx) {
 			if (lyeblob_ids->ref_cnt) {
@@ -3619,6 +3672,8 @@ static void mtk_crtc_update_ddp_state(struct drm_crtc *crtc,
 	}
 
 	mutex_unlock(&mtk_drm->lyeblob_list_mutex);
+	if (s143_ddp_left)
+		DDPMSG("[S143] ddp exit end c%d left%u\n", index, s143_ddp_left);
 }
 
 #ifdef MTK_DRM_FENCE_SUPPORT
@@ -3951,7 +4006,13 @@ static void sub_cmdq_cb(struct cmdq_cb_data data)
 			(mtk_get_gce_backup_slot_va(mtk_crtc, DISP_SLOT_CUR_INTERFACE_FENCE));
 
 	if (intr_fence >= 1) {
-		DDPINFO("intr fence_idx:%d\n", intr_fence);
+		static unsigned int last_logged;
+
+		if (intr_fence != last_logged) {
+			last_logged = intr_fence;
+			DDPFENCE("sub_cb intr fence_idx:%u rel:%u\n",
+				 intr_fence, intr_fence - 1);
+		}
 		mtk_release_fence(session_id,
 			mtk_fence_get_interface_timeline_id(), intr_fence - 1);
 	}
@@ -4159,11 +4220,19 @@ end:
 }
 
 #ifndef DRM_CMDQ_DISABLE
+#define MTK_FREE_LOG_CRTC	4
+#define MTK_FREE_LOG_LAYER	8
+
 static void mtk_crtc_release_input_layer_fence(
 	struct drm_crtc *crtc, int session_id)
 {
 	struct mtk_drm_crtc *mtk_crtc = to_mtk_crtc(crtc);
 	struct mtk_drm_private *priv = mtk_crtc->base.dev->dev_private;
+	struct mtk_crtc_state *state = to_mtk_crtc_state(crtc->state);
+	static unsigned int free_log_fence[MTK_FREE_LOG_CRTC][MTK_FREE_LOG_LAYER];
+	static unsigned int free_log_sub[MTK_FREE_LOG_CRTC][MTK_FREE_LOG_LAYER];
+	static unsigned int free_log_seq;
+	int idx = drm_crtc_index(crtc);
 	int i;
 	unsigned int fence_idx = 0;
 
@@ -4171,6 +4240,7 @@ static void mtk_crtc_release_input_layer_fence(
 	if (priv->power_state == false)
 		return;
 
+	free_log_seq++;
 	for (i = 0; i < mtk_crtc->layer_nr; i++) {
 		unsigned int subtractor = 0;
 
@@ -4185,6 +4255,19 @@ static void mtk_crtc_release_input_layer_fence(
 			DDPINFO("%d, fence_idx:%d, subtractor:%d\n",
 					i, fence_idx, subtractor);
 		mtk_release_fence(session_id, i, fence_idx - subtractor);
+
+		/* slot math proof: every change, then 1 in 120 idle rounds */
+		if (idx >= MTK_FREE_LOG_CRTC || i >= MTK_FREE_LOG_LAYER)
+			continue;
+		if (fence_idx == free_log_fence[idx][i] &&
+		    subtractor == free_log_sub[idx][i] && (free_log_seq % 120))
+			continue;
+		free_log_fence[idx][i] = fence_idx;
+		free_log_sub[idx][i] = subtractor;
+		DDPMSG("[FREEF] c%d L%d f%d sub%u rel%u pf%d lye%d\n", idx, i,
+		       fence_idx, subtractor, fence_idx - subtractor,
+		       (int)state->prop_val[CRTC_PROP_PRES_FENCE_IDX],
+		       (int)state->prop_val[CRTC_PROP_LYE_IDX]);
 	}
 }
 
@@ -4737,7 +4820,19 @@ static void mtk_crtc_ddp_config(struct drm_crtc *crtc)
 			       DISP_SLOT_CUR_CONFIG_FENCE(mtk_get_plane_slot_idx(mtk_crtc, i))),
 			       cur_fence, ~0);
 
-		sub = 1;
+		/*
+		 * A layer that is not enabled in this commit (dropped plane,
+		 * disabled plane, or C8 blank) is never scanned again, so the
+		 * buffer it still holds is free as soon as the packet runs.
+		 * Release cur_fence instead of cur_fence - 1, as
+		 * mtk_drm_crtc_plane_update() and mtk_drm_crtc_plane_disable()
+		 * already do.
+		 */
+		if (plane_state->pending.enable &&
+		    plane_state->pending.format != DRM_FORMAT_C8)
+			sub = 1;
+		else
+			sub = 0;
 		cmdq_pkt_write(cmdq_handle, mtk_crtc->gce_obj.base,
 			       mtk_get_gce_backup_slot_pa(mtk_crtc,
 			       DISP_SLOT_SUBTRACTOR_WHEN_FREE(mtk_get_plane_slot_idx(mtk_crtc, i))),
@@ -6300,7 +6395,11 @@ void mtk_drm_crtc_enable(struct drm_crtc *crtc, bool skip_esd)
 		mtk_drm_top_clk_prepare_enable(crtc->dev);
 
 		/* 2. prepare modules would be used in this CRTC */
+		pr_err("[DISP][bringup]crtc_enable_in crtc%u ddp_mode=%d\n",
+		       crtc_id, mtk_crtc->ddp_mode);
 		mtk_crtc_ddp_prepare(mtk_crtc);
+		pr_err("[DISP][bringup]crtc_enable_prepared crtc%u\n",
+		       crtc_id);
 	}
 
 	mtk_gce_backup_slot_init(mtk_crtc);
@@ -6817,6 +6916,17 @@ void mtk_drm_crtc_first_enable(struct drm_crtc *crtc)
 
 	/* 1. hold wakelock */
 	mtk_drm_crtc_wk_lock(crtc, 1, __func__, __LINE__);
+
+	/* s85: DSI0/DISP state at the exact point the eof wait starts */
+	if (crtc_id == 0) {
+		struct mtk_ddp_comp *boutput = mtk_ddp_comp_request_output(mtk_crtc);
+
+		DDPMSG("[bringup]first_enable cfg_0x308=0x%08x CG_CON0=0x%08x CG_CON1=0x%08x\n",
+		       readl(priv->config_regs + 0x308),
+		       readl(priv->config_regs + 0x100),
+		       readl(priv->config_regs + 0x110));
+		mtk_dsi_dump_bringup(boutput, "first_enable");
+	}
 
 	/*for dual pipe*/
 	mtk_crtc_prepare_dual_pipe(mtk_crtc);
@@ -7996,6 +8106,15 @@ static void mtk_drm_crtc_atomic_begin(struct drm_crtc *crtc,
 	static unsigned int msync_may_close;
 	unsigned int msync_fps_record[60];
 	static unsigned int position;
+
+	if (s144_begin_left) {
+		s144_begin_left--;
+		DDPMSG("[S144] begin ent c%d pf%u lye%u pm%u act%d left%u\n",
+			index, state->prop_val[CRTC_PROP_PRES_FENCE_IDX],
+			state->prop_val[CRTC_PROP_LYE_IDX],
+			(unsigned int)crtc->state->plane_mask,
+			crtc->state->active, s144_begin_left);
+	}
 
 	/* When open VDS path switch feature, we will resume VDS crtc
 	 * in it's second atomic commit, and the crtc will be resumed
@@ -9227,11 +9346,20 @@ static void mtk_drm_crtc_atomic_flush(struct drm_crtc *crtc,
 	bool need_disable = false;
 	int flush_count = 0;
 	unsigned int retry_count = 0;
+	if (s143_flush_left) {
+		s143_flush_left--;
+		DDPMSG("[S143] flush ent c%u pf%u lye%u act%d left%u\n", index,
+			state->prop_val[CRTC_PROP_PRES_FENCE_IDX],
+			state->prop_val[CRTC_PROP_LYE_IDX],
+			crtc->state->active, s143_flush_left);
+	}
 
 	CRTC_MMP_EVENT_START(index, atomic_flush, (unsigned long)crtc_state,
 			(unsigned long)old_crtc_state);
 	if (mtk_crtc->ddp_mode == DDP_NO_USE) {
 		CRTC_MMP_MARK(index, atomic_flush, 0, __LINE__);
+		if (s143_flush_left)
+			DDPMSG("[S143] flush exit ddpnouse c%u left%u\n", index, s143_flush_left);
 		goto end;
 	}
 
@@ -9436,6 +9564,8 @@ static void mtk_drm_crtc_atomic_flush(struct drm_crtc *crtc,
 
 #ifndef DRM_CMDQ_DISABLE
 #ifdef MTK_DRM_CMDQ_ASYNC
+	if (s143_flush_left)
+		DDPMSG("[S143] flush gce run c%u left%u\n", index, s143_flush_left);
 	ret = mtk_crtc_gce_flush(crtc, ddp_cmdq_cb, cb_data, cmdq_handle);
 	if (ret) {
 		DDPPR_ERR("mtk_crtc_gce_flush failed!\n");
@@ -10977,6 +11107,11 @@ int mtk_drm_crtc_getfence_ioctl(struct drm_device *dev, void *data,
 	if (!crtc) {
 		DDPPR_ERR("Unknown CRTC ID %d\n", args->crtc_id);
 		ret = -ENOENT;
+		if (ret && s144_fence_left) {
+			s144_fence_left--;
+			DDPMSG("[S144] getfence err ret%d at %d left%u\n",
+				ret, __LINE__, s144_fence_left);
+		}
 		return ret;
 	}
 	DDPDBG("[CRTC:%d:%s]\n", crtc->base.id, crtc->name);
@@ -10985,11 +11120,21 @@ int mtk_drm_crtc_getfence_ioctl(struct drm_device *dev, void *data,
 	if (!crtc->dev) {
 		DDPPR_ERR("%s:%d dev is null\n", __func__, __LINE__);
 		ret = -EFAULT;
+		if (ret && s144_fence_left) {
+			s144_fence_left--;
+			DDPMSG("[S144] getfence err ret%d at %d left%u\n",
+				ret, __LINE__, s144_fence_left);
+		}
 		return ret;
 	}
 	if (!crtc->dev->dev_private) {
 		DDPPR_ERR("%s:%d dev private is null\n", __func__, __LINE__);
 		ret = -EFAULT;
+		if (ret && s144_fence_left) {
+			s144_fence_left--;
+			DDPMSG("[S144] getfence err ret%d at %d left%u\n",
+				ret, __LINE__, s144_fence_left);
+		}
 		return ret;
 	}
 	private = crtc->dev->dev_private;
@@ -10999,12 +11144,22 @@ int mtk_drm_crtc_getfence_ioctl(struct drm_device *dev, void *data,
 	if (!l_info) {
 		DDPPR_ERR("%s:%d layer_info is null\n", __func__, __LINE__);
 		ret = -EFAULT;
+		if (ret && s144_fence_left) {
+			s144_fence_left--;
+			DDPMSG("[S144] getfence err ret%d at %d left%u\n",
+				ret, __LINE__, s144_fence_left);
+		}
 		return ret;
 	}
 	/* create fence */
 	fence.fence = MTK_INVALID_FENCE_FD;
 	fence.value = ++fence_idx;
 	atomic_inc(&private->crtc_present[idx]);
+	if (s143_fence_left) {
+		s143_fence_left--;
+		DDPMSG("[S143] fence c%d tl%d idx%u left%u\n", idx, tl, fence.value,
+			s143_fence_left);
+	}
 	ret = mtk_sync_fence_create(l_info->timeline, &fence);
 	if (ret) {
 		DDPPR_ERR("%d,L%d create Fence Object failed!\n",
@@ -11019,6 +11174,11 @@ int mtk_drm_crtc_getfence_ioctl(struct drm_device *dev, void *data,
 		 MTK_SESSION_DEV(mtk_get_session_id(crtc)),
 		 tl, args->fence_idx,
 		 args->fence_fd);
+		if (ret && s144_fence_left) {
+			s144_fence_left--;
+			DDPMSG("[S144] getfence err ret%d at %d left%u\n",
+				ret, __LINE__, s144_fence_left);
+		}
 	return ret;
 }
 

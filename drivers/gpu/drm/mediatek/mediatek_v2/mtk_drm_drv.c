@@ -18,6 +18,7 @@
 #include <linux/of_address.h>
 #include <linux/of_platform.h>
 #include <linux/pm_runtime.h>
+#include <linux/io.h>
 #include <linux/kthread.h>
 #include <linux/sched.h>
 #include <linux/dma-buf.h>
@@ -949,12 +950,14 @@ static void mtk_atomic_doze_finish(struct drm_device *dev,
 	}
 }
 
+extern bool mtk_dsi0_lk_streaming;	/* s86: set by mtk_dsi_probe() */
+
 static bool mtk_drm_is_enable_from_lk(struct drm_crtc *crtc)
 {
 	/* TODO: check if target CRTC has been turn on in LK */
 	if (drm_crtc_index(crtc) == 0)
 #ifndef CONFIG_MTK_DISP_NO_LK
-		return true;
+		return mtk_dsi0_lk_streaming;
 #else
 		return false;
 #endif
@@ -1499,6 +1502,10 @@ static void mtk_atomic_work(struct work_struct *work)
 	mtk_atomic_complete(private, private->commit.state);
 }
 
+extern unsigned int s144_check_left;
+extern unsigned int s144_commit_left;
+extern unsigned int s144_plane_left;
+
 static int mtk_atomic_check(struct drm_device *dev,
 			    struct drm_atomic_state *state)
 {
@@ -1507,9 +1514,21 @@ static int mtk_atomic_check(struct drm_device *dev,
 	struct mtk_crtc_state *old_state, *new_state;
 	int i, ret = 0;
 
+	if (s144_check_left) {
+		s144_check_left--;
+		DDPMSG("[S144] chk ent nconn%d left%u\n", state->num_connector,
+			s144_check_left);
+	}
+
 	ret = drm_atomic_helper_check(dev, state);
-	if (ret)
+	if (ret) {
+		if (s144_check_left) {
+			s144_check_left--;
+			DDPMSG("[S144] chk helper ret%d at %d left%u\n", ret,
+				__LINE__, s144_check_left);
+		}
 		return ret;
+	}
 
 	for_each_new_crtc_in_state(state, crtc, crtc_state, i) {
 		old_state = to_mtk_crtc_state(crtc->state);
@@ -1528,8 +1547,18 @@ static int mtk_atomic_check(struct drm_device *dev,
 		if (ret) {
 			DDPINFO("DRM add conn failed! state:%p, ret:%d\n",
 					state, ret);
+			if (s144_check_left) {
+				s144_check_left--;
+				DDPMSG("[S144] chk conn ret%d at %d left%u\n", ret,
+					__LINE__, s144_check_left);
+			}
 			return ret;
 		}
+	}
+
+	if (s144_check_left) {
+		s144_check_left--;
+		DDPMSG("[S144] chk ok ret%d left%u\n", ret, s144_check_left);
 	}
 
 	return ret;
@@ -1546,9 +1575,21 @@ static int mtk_atomic_commit(struct drm_device *drm,
 	int index;
 
 	DDP_PROFILE("[PROFILE] %s+\n", __func__);
+
+	if (s144_commit_left) {
+		s144_commit_left--;
+		DDPMSG("[S144] commit ent nconn%d async%d left%u\n",
+			state->num_connector, async, s144_commit_left);
+	}
 	ret = drm_atomic_helper_prepare_planes(drm, state);
-	if (ret)
+	if (ret) {
+		if (s144_commit_left) {
+			s144_commit_left--;
+			DDPMSG("[S144] commit prep ret%d at %d left%u\n", ret,
+				__LINE__, s144_commit_left);
+		}
 		return ret;
+	}
 
 	mutex_lock(&private->commit.lock);
 	flush_work(&private->commit.work);
@@ -3619,11 +3660,49 @@ void mtk_drm_top_clk_isr_put(char *master)
 	}
 }
 
+/*
+ * s86 bring-up: SPM_PWR_STATUS (0x10006000 + 0x60c) is what mtk-scpsys reads
+ * as scpd->data->sta_mask, but mtk-scpsys is built into vmlinux, so read the
+ * same register from the module through the syscon node instead.
+ */
+static void mtk_drm_bringup_pwr_status(void)
+{
+	static bool done;
+	struct device_node *np;
+	void __iomem *spm;
+	u32 sta, sta2;
+
+	if (done)
+		return;
+	done = true;
+
+	np = of_find_compatible_node(NULL, NULL, "mediatek,mt6789-scpsys");
+	if (!np) {
+		pr_err("[DISP][bringup]spm node not found\n");
+		return;
+	}
+	spm = of_iomap(np, 0);
+	of_node_put(np);
+	if (!spm) {
+		pr_err("[DISP][bringup]spm iomap failed\n");
+		return;
+	}
+
+	sta = readl(spm + 0x060c);
+	sta2 = readl(spm + 0x0610);
+	pr_err("[DISP][bringup]spm PWR_STATUS=0x%08x PWR_STATUS_2ND=0x%08x DISP(bit21)=%u top_clk_ref=%d\n",
+	       sta, sta2, !!(sta & BIT(21)), atomic_read(&top_clk_ref));
+}
+
 static void mtk_drm_first_enable(struct drm_device *drm)
 {
 	struct drm_crtc *crtc;
 
+	mtk_drm_bringup_pwr_status();
+
 	drm_for_each_crtc(crtc, drm) {
+		pr_err("[DISP][bringup]first_enable crtc%u from_lk=%d\n",
+		       drm_crtc_index(crtc), mtk_drm_is_enable_from_lk(crtc));
 		if (mtk_drm_is_enable_from_lk(crtc))
 			mtk_drm_crtc_first_enable(crtc);
 		else

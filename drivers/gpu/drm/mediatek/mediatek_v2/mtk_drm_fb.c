@@ -123,6 +123,11 @@ mtk_drm_framebuffer_init(struct drm_device *dev,
 	drm_helper_mode_fill_fb_struct(dev, &mtk_fb->base, mode);
 
 	mtk_fb->gem_obj = obj;
+	/* 6.6's drm_gem_fb_get_obj() warns on a NULL fb->obj[], so alias the
+	 * object we already refcount in gem_obj; mtk_drm_fb_destroy() stays the
+	 * only put.
+	 */
+	mtk_fb->base.obj[0] = obj;
 
 	ret = drm_framebuffer_init(dev, &mtk_fb->base, &mtk_drm_fb_funcs);
 	if (ret) {

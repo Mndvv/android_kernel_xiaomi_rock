@@ -357,6 +357,11 @@ void mtk_drm_mmdvfs_init(struct device *dev)
 {
 	dev_pm_opp_of_add_table(dev);
 	mm_freq_request = devm_regulator_get(dev, "dvfsrc-vcore");
+	if (IS_ERR(mm_freq_request)) {
+		DDPPR_ERR("%s: devm_regulator_get dvfsrc-vcore failed: %ld\n",
+			  __func__, PTR_ERR(mm_freq_request));
+		mm_freq_request = NULL;
+	}
 
 	mtk_drm_mmdvfs_get_avail_freq(dev);
 }
@@ -407,8 +412,12 @@ void mtk_drm_set_mmclk(struct drm_crtc *crtc, int level,
 		__func__, __LINE__, idx, g_freq_level[idx], freq);
 
 	opp = dev_pm_opp_find_freq_ceil(crtc->dev->dev, &freq);
+	if (IS_ERR_OR_NULL(opp))
+		return;
 	volt = dev_pm_opp_get_voltage(opp);
 	dev_pm_opp_put(opp);
+	if (IS_ERR_OR_NULL(mm_freq_request))
+		return;
 	ret = regulator_set_voltage(mm_freq_request, volt, INT_MAX);
 
 	if (ret)

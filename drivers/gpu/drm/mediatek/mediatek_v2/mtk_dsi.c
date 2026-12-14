@@ -1191,6 +1191,7 @@ static int mtk_dsi_poweron(struct mtk_dsi *dsi)
 				ret);
 			goto err_disable_engine_clk;
 		}
+		mtk_dsi_dump_bringup(&dsi->ddp_comp, "poweron_done");
 	}
 
 	mtk_dsi_config_null_packet(dsi);
@@ -1776,10 +1777,20 @@ static void mtk_dsi_self_pattern(struct mtk_dsi *dsi)
 }
 #endif
 
+void mtk_dsi_dump_bringup(struct mtk_ddp_comp *comp, const char *tag);
+
+/*
+ * s86: LK handoff state of DSI0. Set to false in mtk_dsi_probe() when the
+ * engine is stopped, so mtk_drm_is_enable_from_lk() stops claiming a panel
+ * that LK left streaming.
+ */
+bool mtk_dsi0_lk_streaming = true;
+
 static void mtk_dsi_start(struct mtk_dsi *dsi)
 {
 	writel(0, dsi->regs + DSI_START);
 	writel(1, dsi->regs + DSI_START);
+	mtk_dsi_dump_bringup(&dsi->ddp_comp, "dsi_start");
 }
 
 static void mtk_dsi_vm_start(struct mtk_dsi *dsi)
@@ -2970,7 +2981,9 @@ static void mtk_dsi_encoder_enable(struct drm_encoder *encoder)
 		DDP_PROFILE("[PROFILE] %s before notify end\n", __func__);
 	}
 
+	mtk_dsi_dump_bringup(&dsi->ddp_comp, "encoder_enable_in");
 	mtk_output_dsi_enable(dsi, false);
+	mtk_dsi_dump_bringup(&dsi->ddp_comp, "encoder_enable_out");
 
 	if (index == 0) {
 		DDP_PROFILE("[PROFILE] %s after notify start\n", __func__);
@@ -3256,9 +3269,45 @@ static int mtk_dsi_stop_vdo_mode(struct mtk_dsi *dsi, void *handle)
 	return 0;
 }
 
+/*
+ * s85 bring-up probe: is DSI0 actually streaming when the CRTC packet
+ * starts waiting for its frame-done (disp_dsi0_eof, GCE event 410)?
+ * Register reads are skipped while the DSI clocks are off, because an
+ * unclocked read can fault the interconnect; clk_refcnt and the mode
+ * flags are reported either way.
+ */
+void mtk_dsi_dump_bringup(struct mtk_ddp_comp *comp, const char *tag)
+{
+	struct mtk_dsi *dsi;
+	u32 start = 0, intsta = 0, con_ctrl = 0, mode_ctrl = 0, lccon = 0;
+	bool clocks_off;
+
+	if (!comp)
+		return;
+	dsi = container_of(comp, struct mtk_dsi, ddp_comp);
+
+	clocks_off = dsi->clk_refcnt <= 0;
+	if (!clocks_off) {
+		start = readl(dsi->regs + DSI_START);
+		intsta = readl(dsi->regs + DSI_INTSTA);
+		con_ctrl = readl(dsi->regs + DSI_CON_CTRL);
+		mode_ctrl = readl(dsi->regs + DSI_MODE_CTRL);
+		lccon = readl(dsi->regs + DSI_PHY_LCCON);
+	}
+	DDPMSG("[bringup]%s clk_refcnt=%d mode_flags=0x%lx output_en=%d clocks_off=%d START=0x%08x INTSTA=0x%08x CON_CTRL=0x%08x MODE_CTRL=0x%08x PHY_LCCON=0x%08x\n",
+		tag, dsi->clk_refcnt, dsi->mode_flags, dsi->output_en, clocks_off,
+		start, intsta, con_ctrl, mode_ctrl, lccon);
+}
+
 static int mtk_dsi_start_vdo_mode(struct mtk_ddp_comp *comp, void *handle)
 {
 	struct mtk_dsi *dsi = container_of(comp, struct mtk_dsi, ddp_comp);
+	static bool dump_once;
+
+	if (!dump_once) {
+		dump_once = true;
+		mtk_dsi_dump_bringup(comp, "start_vdo_mode");
+	}
 	u32 vid_mode = CMD_MODE;
 
 	if (dsi->mode_flags & MIPI_DSI_MODE_VIDEO) {
@@ -7479,6 +7528,12 @@ static void mtk_dsi_cmd_timing_change(struct mtk_dsi *dsi,
 				      struct mtk_drm_crtc *mtk_crtc,
 				      struct drm_crtc_state *old_state)
 {
+	static bool dump_once;
+
+	if (dsi && !dump_once) {
+		dump_once = true;
+		mtk_dsi_dump_bringup(&dsi->ddp_comp, "cmd_timing_change_in");
+	}
 	struct cmdq_pkt *cmdq_handle;
 	struct cmdq_pkt *cmdq_handle2;
 	struct mtk_crtc_state *state;
@@ -9181,25 +9236,59 @@ static int mtk_dsi_probe(struct platform_device *pdev)
 		pm_runtime_get_sync(dev);
 #endif
 
-	/* Assume DSI0 enable already in LK */
+	/*
+	 * Assume DSI0 enable already in LK -- s86 measures it instead.
+	 * DSI_CON_CTRL/DSI_START can only be read with the clocks on, so the
+	 * prefill runs first; when the engine turns out to be stopped the
+	 * prefill is undone exactly (clk/dphy/rpm) so that mtk_dsi_poweron()
+	 * later sees clk_refcnt == 0 and performs the full cold enable.
+	 */
 	if (dsi->ddp_comp.id == DDP_COMPONENT_DSI0) {
 #ifndef CONFIG_MTK_DISP_NO_LK
 		if (disp_helper_get_stage() == DISP_HELPER_STAGE_NORMAL) {
+			int eng_ret, dig_ret;
+			u32 lk_con = 0, lk_start = 0;
+
 			phy_power_on(dsi->phy);
-			ret = clk_prepare_enable(dsi->engine_clk);
-			if (ret < 0)
+			eng_ret = clk_prepare_enable(dsi->engine_clk);
+			if (eng_ret < 0)
 				DDPPR_ERR(
 					"%s Failed to enable engine clock: %d\n",
-					__func__, ret);
+					__func__, eng_ret);
 
-			ret = clk_prepare_enable(dsi->digital_clk);
-			if (ret < 0)
+			dig_ret = clk_prepare_enable(dsi->digital_clk);
+			if (dig_ret < 0)
 				DDPPR_ERR(
 					"%s Failed to enable digital clock: %d\n",
-					__func__, ret);
+					__func__, dig_ret);
+
+			if (!eng_ret && !dig_ret) {
+				lk_con = readl(dsi->regs + DSI_CON_CTRL);
+				lk_start = readl(dsi->regs + DSI_START);
+				mtk_dsi_dump_bringup(&dsi->ddp_comp,
+						     "probe_prefill");
+			}
+
+			if (!eng_ret && !dig_ret && (lk_con & DSI_EN) &&
+			    lk_start) {
+				dsi->output_en = true;
+				dsi->clk_refcnt = 1;
+			} else {
+				clk_disable_unprepare(dsi->digital_clk);
+				clk_disable_unprepare(dsi->engine_clk);
+				phy_power_off(dsi->phy);
+				pm_runtime_put_sync(dev);
+				dsi->output_en = false;
+				dsi->clk_refcnt = 0;
+				mtk_dsi0_lk_streaming = false;
+			}
+
+			pr_err("[DISP][bringup]dsi_probe_lk con=0x%08x start=0x%08x lk_streaming=%d output_en=%d clk_refcnt=%d\n",
+			       lk_con, lk_start, mtk_dsi0_lk_streaming,
+			       dsi->output_en, dsi->clk_refcnt);
 		}
-		dsi->output_en = true;
-		dsi->clk_refcnt = 1;
+#else
+		mtk_dsi0_lk_streaming = false;
 #endif
 	}
 

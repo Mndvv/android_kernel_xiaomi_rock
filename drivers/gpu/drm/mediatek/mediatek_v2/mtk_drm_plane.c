@@ -34,6 +34,18 @@ static const u32 formats[] = {
 	DRM_FORMAT_RGB332, // for skip_update
 };
 
+/*
+ * 6.6 substitutes a one-entry {LINEAR} list for a NULL modifier argument, so the
+ * planes must advertise the tag HWC/gralloc attach to its buffers explicitly.
+ * 0xa00000000000001 is the vendor bitfield (bit0 = MTK_FMT_PREMULTIPLIED); the
+ * actual compression config reaches the ovl through PLANE_PROP_COMPRESS.
+ */
+static const uint64_t plane_modifiers[] = {
+	DRM_FORMAT_MOD_LINEAR,
+	0xa00000000000001ULL,
+	DRM_FORMAT_MOD_INVALID,
+};
+
 unsigned int to_crtc_plane_index(unsigned int plane_index)
 {
 	if ((plane_index >= 0) && (plane_index < OVL_LAYER_NR))
@@ -277,6 +289,8 @@ static const struct drm_plane_funcs mtk_plane_funcs = {
 	.atomic_get_property = mtk_plane_atomic_get_property,
 };
 
+extern unsigned int s144_plane_left;
+
 static int mtk_plane_atomic_check(struct drm_plane *plane,
 				  struct drm_atomic_state *atomic_state)
 {
@@ -286,12 +300,25 @@ static int mtk_plane_atomic_check(struct drm_plane *plane,
 	struct drm_crtc_state *crtc_state;
 	struct mtk_drm_private *private = plane->dev->dev_private;
 	struct mtk_drm_crtc *mtk_crtc;
+	int ret;
+
+	if (s144_plane_left) {
+		s144_plane_left--;
+		DDPMSG("[S144] plane ent c%d fb%d left%u\n",
+			state->crtc ? drm_crtc_index(state->crtc) : -1,
+			fb ? 1 : 0, s144_plane_left);
+	}
 
 	if (!fb)
 		return 0;
 
 	if (!mtk_fb_get_gem_obj(fb) && fb->format->format != DRM_FORMAT_C8) {
 		DRM_DEBUG_KMS("buffer is null\n");
+		if (s144_plane_left) {
+			s144_plane_left--;
+			DDPMSG("[S144] plane nogem ret%d at %d left%u\n",
+				-EFAULT, __LINE__, s144_plane_left);
+		}
 		return -EFAULT;
 	}
 
@@ -299,8 +326,14 @@ static int mtk_plane_atomic_check(struct drm_plane *plane,
 		return 0;
 
 	crtc_state = drm_atomic_get_new_crtc_state(atomic_state, state->crtc);
-	if (IS_ERR(crtc_state))
+	if (IS_ERR(crtc_state)) {
+		if (s144_plane_left) {
+			s144_plane_left--;
+			DDPMSG("[S144] plane crtcst ret%d at %d left%u\n",
+				PTR_ERR(crtc_state), __LINE__, s144_plane_left);
+		}
 		return PTR_ERR(crtc_state);
+	}
 
 	mtk_crtc = to_mtk_crtc(state->crtc);
 	if (mtk_crtc->res_switch && (drm_crtc_index(state->crtc) == 0)) {
@@ -329,13 +362,20 @@ static int mtk_plane_atomic_check(struct drm_plane *plane,
 	}
 
 	if (mtk_drm_helper_get_opt(private->helper_opt, MTK_DRM_OPT_RPO))
-		return drm_atomic_helper_check_plane_state(
+		ret = drm_atomic_helper_check_plane_state(
 			state, crtc_state, MTK_DRM_PLANE_SCALING_MIN,
 			MTK_DRM_PLANE_SCALING_MAX, true, true);
 	else
-		return drm_atomic_helper_check_plane_state(
+		ret = drm_atomic_helper_check_plane_state(
 			state, crtc_state, DRM_PLANE_NO_SCALING,
 			DRM_PLANE_NO_SCALING, true, true);
+
+	if (ret && s144_plane_left) {
+		s144_plane_left--;
+		DDPMSG("[S144] plane chk ret%d at %d left%u\n", ret, __LINE__,
+			s144_plane_left);
+	}
+	return ret;
 }
 
 #ifdef MTK_DRM_ADVANCE
@@ -595,7 +635,7 @@ int mtk_plane_init(struct drm_device *dev, struct mtk_drm_plane *plane,
 
 	err = drm_universal_plane_init(dev, &plane->base, possible_crtcs,
 				       &mtk_plane_funcs, formats,
-				       ARRAY_SIZE(formats), NULL,
+				       ARRAY_SIZE(formats), plane_modifiers,
 				       type, NULL);
 	if (err) {
 		DRM_ERROR("%s:%d failed to initialize plane\n", __func__,

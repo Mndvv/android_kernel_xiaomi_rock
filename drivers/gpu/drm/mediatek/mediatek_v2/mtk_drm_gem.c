@@ -34,13 +34,14 @@ extern bool g_mml_debug;
 
 void mtk_drm_gem_free_object(struct drm_gem_object *obj);
 struct sg_table *mtk_gem_prime_get_sg_table(struct drm_gem_object *obj);
-int mtk_drm_gem_mmap_buf(struct drm_gem_object *obj, struct vm_area_struct *vma);
+static int mtk_drm_gem_object_mmap(struct drm_gem_object *obj,
+				   struct vm_area_struct *vma);
 
 static const struct drm_gem_object_funcs mtk_drm_gem_funcs = {
 	.free = mtk_drm_gem_free_object,
 	.vm_ops = &drm_gem_dma_vm_ops,
 	.get_sg_table = mtk_gem_prime_get_sg_table,
-	.mmap = mtk_drm_gem_mmap_buf,
+	.mmap = mtk_drm_gem_object_mmap,
 };
 
 static struct mtk_drm_gem_obj *mtk_drm_gem_init(struct drm_device *dev,
@@ -193,6 +194,13 @@ void mtk_drm_fb_gem_release(struct drm_device *dev)
 	struct mtk_drm_private *priv = dev->dev_private;
 	struct mtk_drm_gem_obj *mtk_gem = priv->fb_info.fb_gem;
 
+	/* fb_gem is only set when mtk_crtc_fill_fb_para() found the bootloader
+	 * tag; the rest of the driver treats NULL as "no LK fb" and so must we.
+	 */
+	if (!mtk_gem)
+		return;
+	priv->fb_info.fb_gem = NULL;
+
 	sg_free_table(mtk_gem->sg);
 	drm_gem_object_release(&mtk_gem->base);
 
@@ -326,50 +334,32 @@ out:
 
 static int mtk_drm_gem_object_mmap(struct drm_gem_object *obj,
 				   struct vm_area_struct *vma)
-
 {
-	int ret;
 	struct mtk_drm_gem_obj *mtk_gem = to_mtk_gem_obj(obj);
 	struct mtk_drm_private *priv = obj->dev->dev_private;
 
 	/*
 	 * dma_alloc_attrs() allocated a struct page table for mtk_gem, so clear
-	 * VM_PFNMAP flag that was set by drm_gem_mmap_obj()/drm_gem_mmap().
+	 * VM_PFNMAP flag and set GEM VMA flags/prot required by 6.6 drm_gem_mmap_obj().
 	 */
-	vm_flags_clear(vma, VM_PFNMAP);
 	vma->vm_pgoff = 0;
+	vm_flags_set(vma, VM_IO | VM_DONTEXPAND | VM_DONTDUMP);
+	vm_flags_clear(vma, VM_PFNMAP);
+	vma->vm_page_prot = pgprot_writecombine(vm_get_page_prot(vma->vm_flags));
+	vma->vm_page_prot = pgprot_decrypted(vma->vm_page_prot);
 
-	ret = dma_mmap_attrs(priv->dma_dev, vma, mtk_gem->cookie,
-			     mtk_gem->dma_addr, obj->size, mtk_gem->dma_attrs);
-	if (ret)
-		drm_gem_vm_close(vma);
-
-	return ret;
+	return dma_mmap_attrs(priv->dma_dev, vma, mtk_gem->cookie,
+			      mtk_gem->dma_addr, obj->size, mtk_gem->dma_attrs);
 }
 
 int mtk_drm_gem_mmap_buf(struct drm_gem_object *obj, struct vm_area_struct *vma)
 {
-	int ret;
-
-	ret = drm_gem_mmap_obj(obj, obj->size, vma);
-	if (ret)
-		return ret;
-
-	return mtk_drm_gem_object_mmap(obj, vma);
+	return drm_gem_mmap_obj(obj, obj->size, vma);
 }
 
 int mtk_drm_gem_mmap(struct file *filp, struct vm_area_struct *vma)
 {
-	struct drm_gem_object *obj;
-	int ret;
-
-	ret = drm_gem_mmap(filp, vma);
-	if (ret)
-		return ret;
-
-	obj = vma->vm_private_data;
-
-	return mtk_drm_gem_object_mmap(obj, vma);
+	return drm_gem_mmap(filp, vma);
 }
 
 void mtk_drm_gem_ion_free_handle(struct dma_buf *buf_hnd,

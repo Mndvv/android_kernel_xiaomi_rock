@@ -305,6 +305,9 @@ static bool mtk_planes_is_yuv_fmt(struct drm_crtc *crtc)
 	return false;
 }
 
+static int idlemgr_vdo_idle;
+module_param_named(idlemgr_vdo_idle, idlemgr_vdo_idle, int, 0644);
+
 static int mtk_drm_idlemgr_monitor_thread(void *data)
 {
 	int ret = 0;
@@ -380,9 +383,16 @@ static int mtk_drm_idlemgr_monitor_thread(void *data)
 
 			/* enter idle state */
 			if (!vblank || atomic_read(&vblank->refcount) == 0) {
-				DDPINFO("[LP] enter idle\n");
-				mtk_drm_idlemgr_enter_idle_nolock(crtc);
-				idlemgr_ctx->is_idle = 1;
+				if (!idlemgr_vdo_idle) {
+					pr_info_ratelimited("[DISP][LP] idle suppressed (crtc%d)\n",
+							    crtc_id);
+					idlemgr_ctx->idlemgr_last_kick_time =
+						sched_clock();
+				} else {
+					DDPINFO("[LP] enter idle\n");
+					mtk_drm_idlemgr_enter_idle_nolock(crtc);
+					idlemgr_ctx->is_idle = 1;
+				}
 			} else {
 				idlemgr_ctx->idlemgr_last_kick_time =
 					sched_clock();
