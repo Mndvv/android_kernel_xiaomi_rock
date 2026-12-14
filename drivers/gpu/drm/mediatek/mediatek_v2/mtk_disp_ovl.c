@@ -1797,6 +1797,10 @@ static void mtk_ovl_layer_config(struct mtk_ddp_comp *comp, unsigned int idx,
 	}
 
 	/* handle buffer de-compression */
+	DDPINFO("[S147] ovl l%d fmt=0x%x compress_prop=%u compr_info=%s",
+		idx, fmt,
+		(unsigned int)state->pending.prop_val[PLANE_PROP_COMPRESS],
+		ovl->data->compr_info ? "afbc" : "none");
 	if (ovl->data->compr_info && ovl->data->compr_info->l_config) {
 		if (ovl->data->compr_info->l_config(comp,
 			    idx, state, handle)) {

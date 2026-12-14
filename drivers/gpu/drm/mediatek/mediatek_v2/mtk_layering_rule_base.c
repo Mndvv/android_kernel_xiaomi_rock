@@ -3548,10 +3548,19 @@ int mtk_layering_rule_ioctl(struct drm_device *dev, void *data,
 {
 	struct drm_mtk_layering_info *disp_info_user = data;
 	int ret;
+	static int dbg_lr_cnt;
+	if ((dbg_lr_cnt++ % 20) == 0)
+		DDPINFO("[S147] lr_ioctl: lyr0=%d lyr1=%d lyr2=%d hrt_num=%d hrt_idx=%u res_idx=%d",
+			disp_info_user ? disp_info_user->layer_num[0] : -1,
+			disp_info_user ? disp_info_user->layer_num[1] : -1,
+			disp_info_user ? disp_info_user->layer_num[2] : -1,
+			disp_info_user ? disp_info_user->hrt_num : -1,
+			disp_info_user ? disp_info_user->hrt_idx : 0,
+			disp_info_user ? disp_info_user->res_idx : -1);
 
 	ret = layering_rule_start(disp_info_user, 0, dev);
 	if (ret < 0)
-		DDPPR_ERR("layering_rule_start error:%d\n", ret);
+		DDPINFO("[S147] layering_rule_start REJECTED ret=%d (HWC falls back to client)", ret);
 
 	return 0;
 }
