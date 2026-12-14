@@ -32,6 +32,7 @@
 #include "mtk_drm_debugfs.h"
 #include "mtk_drm_drv.h"
 #include "mtk_drm_fb.h"
+#include "mtk_drm_fbdev.h"
 #include "mtk_drm_gem.h"
 #include "mtk_drm_session.h"
 #include "mtk_fence.h"
@@ -4950,6 +4951,10 @@ static int mtk_drm_bind(struct device *dev)
 
 	DDPINFO("%s-\n", __func__);
 
+	ret = mtk_fbdev_init(drm);
+	if (ret)
+		DDPINFO("fbdev init failed, %d\n", ret);
+
 	return 0;
 
 err_deinit:
@@ -4963,6 +4968,7 @@ static void mtk_drm_unbind(struct device *dev)
 {
 	struct mtk_drm_private *private = dev_get_drvdata(dev);
 
+	mtk_fbdev_fini(private->drm);
 	drm_dev_unregister(private->drm);
 	drm_dev_put(private->drm);
 	private->drm = NULL;
