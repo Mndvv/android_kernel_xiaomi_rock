@@ -7,6 +7,7 @@
 
 #define IMSG_TAG "[tz_log]"
 #include <imsg_log.h>
+#include <linux/panic_notifier.h>
 
 #include <linux/platform_device.h>
 #include <linux/notifier.h>

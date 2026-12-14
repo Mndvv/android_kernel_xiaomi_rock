@@ -33,24 +33,18 @@
 static inline long ioctl(struct file *filp, unsigned int cmd, void *arg)
 {
 	long ret;
-	mm_segment_t old_fs;
 
 	if (!filp)
 		return -EBADF;
 
-	old_fs = get_fs();
-	set_fs(KERNEL_DS);
-
+	/*
+	 * filp comes from kzalloc(sizeof(struct file)) and has no f_op, and
+	 * 6.6 dropped set_fs()/KERNEL_DS. Call this module's ioctl entry
+	 * directly; tee_core copies for kernel contexts via tee_cu_*().
+	 */
 	ret = tee_ioctl(filp, cmd, (unsigned long)arg);
 
-	set_fs(old_fs);
-
 	return ret;
-}
-
-static inline int close(int fd)
-{
-	return __close_fd(current->files, fd);
 }
 
 static DEFINE_MUTEX(teec_mutex);

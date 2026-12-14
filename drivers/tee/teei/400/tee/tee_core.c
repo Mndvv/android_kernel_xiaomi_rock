@@ -44,6 +44,34 @@ static void __user *u64_to_user_ptr(__u64 val)
 }
 #endif
 
+/*
+ * 6.6 dropped set_fs(KERNEL_DS), so copy_*_user() only accepts user
+ * addresses. The in-kernel client (tee_client_api.c) passes kernel
+ * addresses, so such contexts are flagged and copied with memcpy().
+ * The supplicant and test-driver paths stay userspace-only.
+ */
+static inline int tee_cu_from(struct tee_context *ctx, void *to,
+			      const void __user *from, size_t n)
+{
+	if (ctx->kclient) {
+		memcpy(to, (const void *)from, n);
+		return 0;
+	}
+
+	return copy_from_user(to, from, n);
+}
+
+static inline int tee_cu_to(struct tee_context *ctx, void __user *to,
+			    const void *from, size_t n)
+{
+	if (ctx->kclient) {
+		memcpy((void *)to, from, n);
+		return 0;
+	}
+
+	return copy_to_user(to, from, n);
+}
+
 static struct tee_context *teedev_open(struct tee_device *teedev)
 {
 	int rc;
@@ -108,6 +136,7 @@ int tee_k_open(struct file *filp)
 	mutex_init(&ctx->mutex);
 
 	filp->private_data = ctx;
+	ctx->kclient = true;
 	return 0;
 }
 
@@ -147,7 +176,7 @@ static int tee_ioctl_version(struct tee_context *ctx,
 	if (ctx->teedev->desc->flags & TEE_DESC_PRIVILEGED)
 		vers.gen_caps |= TEE_GEN_CAP_PRIVILEGED;
 
-	if (copy_to_user(uvers, &vers, sizeof(vers)))
+	if (tee_cu_to(ctx, uvers, &vers, sizeof(vers)))
 		return -EFAULT;
 
 	return 0;
@@ -227,7 +256,7 @@ static int params_from_user(struct tee_context *ctx, struct tee_param *params,
 		struct tee_shm *shm;
 		struct tee_ioctl_param ip;
 
-		if (copy_from_user(&ip, uparams + n, sizeof(ip)))
+		if (tee_cu_from(ctx, &ip, uparams + n, sizeof(ip)))
 			return -EFAULT;
 
 		/* All unused attribute bits has to be zero */
@@ -278,7 +307,8 @@ static int params_from_user(struct tee_context *ctx, struct tee_param *params,
 	return 0;
 }
 
-static int params_to_user(struct tee_ioctl_param __user *uparams,
+static int params_to_user(struct tee_context *ctx,
+			  struct tee_ioctl_param __user *uparams,
 			  size_t num_params, struct tee_param *params)
 {
 	size_t n;
@@ -290,15 +320,22 @@ static int params_to_user(struct tee_ioctl_param __user *uparams,
 		switch (p->attr) {
 		case TEE_IOCTL_PARAM_ATTR_TYPE_VALUE_OUTPUT:
 		case TEE_IOCTL_PARAM_ATTR_TYPE_VALUE_INOUT:
-			if (put_user(p->u.value.a, &up->a) ||
-			    put_user(p->u.value.b, &up->b) ||
-			    put_user(p->u.value.c, &up->c))
+			if (tee_cu_to(ctx, &up->a, &p->u.value.a,
+				      sizeof(up->a)) ||
+			    tee_cu_to(ctx, &up->b, &p->u.value.b,
+				      sizeof(up->b)) ||
+			    tee_cu_to(ctx, &up->c, &p->u.value.c,
+				      sizeof(up->c)))
 				return -EFAULT;
 			break;
 		case TEE_IOCTL_PARAM_ATTR_TYPE_MEMREF_OUTPUT:
-		case TEE_IOCTL_PARAM_ATTR_TYPE_MEMREF_INOUT:
-			if (put_user((u64)p->u.memref.size, &up->b))
+		case TEE_IOCTL_PARAM_ATTR_TYPE_MEMREF_INOUT: {
+			u64 size = (u64)p->u.memref.size;
+
+			if (tee_cu_to(ctx, &up->b, &size, sizeof(size)))
 				return -EFAULT;
+			break;
+		}
 		default:
 			break;
 		}
@@ -321,7 +358,7 @@ static int tee_ioctl_open_session(struct tee_context *ctx,
 	if (!ctx->teedev->desc->ops->open_session)
 		return -EINVAL;
 
-	if (copy_from_user(&buf, ubuf, sizeof(buf)))
+	if (tee_cu_from(ctx, &buf, ubuf, sizeof(buf)))
 		return -EFAULT;
 
 	if (buf.buf_len > TEE_MAX_ARG_SIZE ||
@@ -329,7 +366,7 @@ static int tee_ioctl_open_session(struct tee_context *ctx,
 		return -EINVAL;
 
 	uarg = u64_to_user_ptr(buf.buf_ptr);
-	if (copy_from_user(&arg, uarg, sizeof(arg)))
+	if (tee_cu_from(ctx, &arg, uarg, sizeof(arg)))
 		return -EFAULT;
 
 	if (arg.num_params > MAX_NUM_PARAMS)
@@ -355,13 +392,15 @@ static int tee_ioctl_open_session(struct tee_context *ctx,
 		goto out;
 	have_session = true;
 
-	if (put_user(arg.session, &uarg->session) ||
-	    put_user(arg.ret, &uarg->ret) ||
-	    put_user(arg.ret_origin, &uarg->ret_origin)) {
+	if (tee_cu_to(ctx, &uarg->session, &arg.session,
+		      sizeof(arg.session)) ||
+	    tee_cu_to(ctx, &uarg->ret, &arg.ret, sizeof(arg.ret)) ||
+	    tee_cu_to(ctx, &uarg->ret_origin, &arg.ret_origin,
+		      sizeof(arg.ret_origin))) {
 		rc = -EFAULT;
 		goto out;
 	}
-	rc = params_to_user(uparams, (size_t)arg.num_params, params);
+	rc = params_to_user(ctx, uparams, (size_t)arg.num_params, params);
 out:
 	/*
 	 * If we've succeeded to open the session but failed to communicate
@@ -396,7 +435,7 @@ static int tee_ioctl_invoke(struct tee_context *ctx,
 	if (!ctx->teedev->desc->ops->invoke_func)
 		return -EINVAL;
 
-	if (copy_from_user(&buf, ubuf, sizeof(buf)))
+	if (tee_cu_from(ctx, &buf, ubuf, sizeof(buf)))
 		return -EFAULT;
 
 	if (buf.buf_len > TEE_MAX_ARG_SIZE ||
@@ -404,7 +443,7 @@ static int tee_ioctl_invoke(struct tee_context *ctx,
 		return -EINVAL;
 
 	uarg = u64_to_user_ptr(buf.buf_ptr);
-	if (copy_from_user(&arg, uarg, sizeof(arg)))
+	if (tee_cu_from(ctx, &arg, uarg, sizeof(arg)))
 		return -EFAULT;
 
 	if (arg.num_params > MAX_NUM_PARAMS)
@@ -429,12 +468,13 @@ static int tee_ioctl_invoke(struct tee_context *ctx,
 	if (rc)
 		goto out;
 
-	if (put_user(arg.ret, &uarg->ret) ||
-	    put_user(arg.ret_origin, &uarg->ret_origin)) {
+	if (tee_cu_to(ctx, &uarg->ret, &arg.ret, sizeof(arg.ret)) ||
+	    tee_cu_to(ctx, &uarg->ret_origin, &arg.ret_origin,
+		      sizeof(arg.ret_origin))) {
 		rc = -EFAULT;
 		goto out;
 	}
-	rc = params_to_user(uparams, (size_t)arg.num_params, params);
+	rc = params_to_user(ctx, uparams, (size_t)arg.num_params, params);
 out:
 	if (params) {
 		/* Decrease ref count for all valid shared memory pointers */
@@ -455,7 +495,7 @@ static int tee_ioctl_cancel(struct tee_context *ctx,
 	if (!ctx->teedev->desc->ops->cancel_req)
 		return -EINVAL;
 
-	if (copy_from_user(&arg, uarg, sizeof(arg)))
+	if (tee_cu_from(ctx, &arg, uarg, sizeof(arg)))
 		return -EFAULT;
 
 	return ctx->teedev->desc->ops->cancel_req(ctx, arg.cancel_id,
@@ -471,7 +511,7 @@ tee_ioctl_close_session(struct tee_context *ctx,
 	if (!ctx->teedev->desc->ops->close_session)
 		return -EINVAL;
 
-	if (copy_from_user(&arg, uarg, sizeof(arg)))
+	if (tee_cu_from(ctx, &arg, uarg, sizeof(arg)))
 		return -EFAULT;
 
 	return ctx->teedev->desc->ops->close_session(ctx, arg.session);
@@ -666,7 +706,7 @@ static int tee_ioctl_set_hostname(struct tee_context *ctx,
 {
 	struct tee_ioctl_set_hostname_arg arg;
 
-	if (copy_from_user(&arg, uarg, sizeof(arg)))
+	if (tee_cu_from(ctx, &arg, uarg, sizeof(arg)))
 		return -EFAULT;
 
 	memcpy(ctx->hostname, arg.hostname, TEE_MAX_HOSTNAME_SIZE-1);

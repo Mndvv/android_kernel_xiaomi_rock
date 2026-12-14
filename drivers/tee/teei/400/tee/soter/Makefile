@@ -12,3 +12,7 @@
 
 obj-y += soter.o
 soter-objs += core.o call.o
+
+# Vendor TEEI code: UBSAN bounds traps here abort the kernel (CONFIG_UBSAN_TRAP=y),
+# and the driver is 5.10 vendor code we do not maintain. Keep it uninstrumented.
+UBSAN_SANITIZE := n

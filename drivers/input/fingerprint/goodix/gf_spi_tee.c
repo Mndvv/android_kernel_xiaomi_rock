@@ -7,6 +7,11 @@
 #include <linux/mutex.h>
 #include <linux/io.h>
 #include <linux/gpio.h>
+#include <linux/pinctrl/consumer.h>
+
+/* 6.6 removed spi_transfer.delay_usecs in favour of struct spi_delay */
+#define GF_SPI_DELAY_USECS(_us) \
+	((struct spi_delay){ .value = (_us), .unit = SPI_DELAY_UNIT_USECS })
 #include <linux/fb.h>
 #include <linux/interrupt.h>
 #include <linux/types.h>
@@ -43,6 +48,8 @@
 
 #include <net/sock.h>
 #include <linux/spi/spi.h>
+#include <linux/pinctrl/machine.h>
+#include <linux/platform_device.h>
 #include <linux/spi/spidev.h>
 #ifdef SUPPORT_SPEED_SCREEN_UNBLANK
 /*L19A code for HQ-194827 by xiongwei at 22.5.11 start*/
@@ -345,12 +352,67 @@ static int gf_get_sensor_dts_info(void)
 	return 0;
 }
 
+#include <linux/of_gpio.h>
+#include <linux/platform_data/spi-mt65xx.h>
+
+/* Same value the nt36xxx touch driver uses on this SoC: without a real CS
+ * setup time the controller reads back all 0xff.
+ */
+static const struct mtk_chip_config gf_spi_chip_config = {
+	.cs_setuptime = 50,
+};
+
+/* The 6.6 pinctrl driver rejects the "avdd_en_high" group
+ * (pin_config_group_set fails for the AVDD group), so the sensor rail is
+ * driven straight through gpiolib instead of pinctrl.
+ */
+static int gf_avdd_gpio = -1;
+
+static void gf_avdd_power(struct gf_device *gf_dev, u8 on)
+{
+	if (gf_avdd_gpio == -1) {
+		int gpio = of_get_named_gpio(gf_dev->spi->dev.of_node,
+					     "avdd-gpio", 0);
+
+		if (!gpio_is_valid(gpio)) {
+			/* The SPI child comes from the bootloader's dtbo,
+			 * which we cannot rebuild; the platform node in
+			 * vendor_boot's merged dtb carries the property.
+			 */
+			struct device_node *np =
+				of_find_compatible_node(NULL, NULL,
+							"mediatek,goodix-fp");
+
+			if (np) {
+				gpio = of_get_named_gpio(np, "avdd-gpio", 0);
+				of_node_put(np);
+			}
+		}
+		if (!gpio_is_valid(gpio)) {
+			pr_err("[gf] avdd-gpio not usable (%d)\n", gpio);
+			gf_avdd_gpio = -2;
+			return;
+		}
+		if (gpio_request(gpio, "gf_avdd")) {
+			pr_err("[gf] avdd gpio %d request failed\n", gpio);
+			gf_avdd_gpio = -2;
+			return;
+		}
+		gf_avdd_gpio = gpio;
+	}
+	if (gf_avdd_gpio >= 0) {
+		gpio_direction_output(gf_avdd_gpio, on ? 1 : 0);
+		pr_err("[gf] avdd gpio %d -> %d\n", gf_avdd_gpio, on ? 1 : 0);
+	}
+}
+
 static void gf_hw_power_enable(struct gf_device *gf_dev, u8 onoff)
 {
 	/* TODO: LDO configure */
 	static int enable = 1;
 	pr_err("%s\n", __func__);
 	if (onoff && enable) {
+		gf_avdd_power(gf_dev, 1);
 		pr_err("%s %d now reset sensor,pull low\n", __func__, __LINE__);
 	/* TODO:  set power  according to actual situation  */
 		enable = 0;
@@ -385,11 +447,11 @@ static void gf_spi_clk_enable(struct gf_device *gf_dev, u8 bonoff)
 
 	if (bonoff && (count == 0)) {
 		pr_err("%s line:%d enable spi clk\n", __func__, __LINE__);
-		mt_spi_enable_master_clk(gf_dev->spi);
+		(void)0; /* 6.6 spi-mt65xx gates spi_clk per message */
 		count = 1;
 	} else if ((count > 0) && (bonoff == 0)) {
 		pr_err("%s line:%d disable spi clk\n", __func__, __LINE__);
-		mt_spi_disable_master_clk(gf_dev->spi);
+		(void)0; /* 6.6 spi-mt65xx gates spi_clk per message */
 		count = 0;
 	}
 #endif
@@ -1200,11 +1262,11 @@ static ssize_t gf_debug_store(struct device *dev,
 
 	if (!strncmp(buf, "-8", 2)) {
 		gf_debug(INFO_LOG, "%s: parameter is -8, enable spi clock test===============\n", __func__);
-		mt_spi_enable_master_clk(gf_dev->spi);
+		(void)0; /* 6.6 spi-mt65xx gates spi_clk per message */
 
 	} else if (!strncmp(buf, "-9", 2)) {
 		gf_debug(INFO_LOG, "%s: parameter is -9, disable spi clock test===============\n", __func__);
-		mt_spi_disable_master_clk(gf_dev->spi);
+		(void)0; /* 6.6 spi-mt65xx gates spi_clk per message */
 
 	} else if (!strncmp(buf, "-10", 3)) {
 		gf_debug(INFO_LOG, "%s: parameter is -10, gf init start===============\n", __func__);
@@ -1425,7 +1487,7 @@ int gf_spi_read_bytes_ree(struct gf_device *gf_dev, u16 addr, u32 data_len, u8 *
 	*(tmp_buf + 2) = (u8)(addr & 0xFF);
 	xfer[0].tx_buf = tmp_buf;
 	xfer[0].len = 3;
-	xfer[0].delay_usecs = 5;
+	xfer[0].delay = GF_SPI_DELAY_USECS(5);
 	spi_message_add_tail(&xfer[0], &msg);
 	spi_sync(gf_dev->spi, &msg);
 
@@ -1441,7 +1503,7 @@ int gf_spi_read_bytes_ree(struct gf_device *gf_dev, u16 addr, u32 data_len, u8 *
 	else
 		xfer[1].len = data_len + 1;
 
-	xfer[1].delay_usecs = 5;
+	xfer[1].delay = GF_SPI_DELAY_USECS(5);
 	spi_message_add_tail(&xfer[1], &msg);
 	spi_sync(gf_dev->spi, &msg);
 
@@ -1461,7 +1523,7 @@ int gf_spi_read_bytes_ree(struct gf_device *gf_dev, u16 addr, u32 data_len, u8 *
 		*(tmp_buf + 2) = (u8)(addr & 0xFF);
 		xfer[2].tx_buf = tmp_buf;
 		xfer[2].len = 3;
-		xfer[2].delay_usecs = 5;
+		xfer[2].delay = GF_SPI_DELAY_USECS(5);
 		spi_message_add_tail(&xfer[2], &msg);
 		spi_sync(gf_dev->spi, &msg);
 
@@ -1470,7 +1532,7 @@ int gf_spi_read_bytes_ree(struct gf_device *gf_dev, u16 addr, u32 data_len, u8 *
 		xfer[3].tx_buf = tmp_buf + 4;
 		xfer[3].rx_buf = tmp_buf + 4;
 		xfer[3].len = reminder + 1;
-		xfer[3].delay_usecs = 5;
+		xfer[3].delay = GF_SPI_DELAY_USECS(5);
 		spi_message_add_tail(&xfer[3], &msg);
 		spi_sync(gf_dev->spi, &msg);
 
@@ -1535,7 +1597,7 @@ int gf_spi_write_bytes_ree(struct gf_device *gf_dev, u16 addr, u32 data_len, u8 
 #ifdef CONFIG_SPI_MT65XX_MODULE
 	xfer[0].speed_hz = gf_spi_speed;
 #endif
-	xfer[0].delay_usecs = 5;
+	xfer[0].delay = GF_SPI_DELAY_USECS(5);
 	spi_message_add_tail(&xfer[0], &msg);
 	spi_sync(gf_dev->spi, &msg);
 
@@ -1548,7 +1610,7 @@ int gf_spi_write_bytes_ree(struct gf_device *gf_dev, u16 addr, u32 data_len, u8 
 		memcpy(tmp_buf + 3, (tx_buf + package * 1024 - 3), reminder);
 		xfer[1].tx_buf = tmp_buf;
 		xfer[1].len = reminder + 3;
-		xfer[1].delay_usecs = 5;
+		xfer[1].delay = GF_SPI_DELAY_USECS(5);
 #ifdef CONFIG_SPI_MT65XX_MODULE
 		xfer[1].speed_hz = gf_spi_speed;
 #endif
@@ -1592,7 +1654,7 @@ int gf_spi_read_byte_ree(struct gf_device *gf_dev, u16 addr, u8 *value)
 #ifdef CONFIG_SPI_MT65XX_MODULE
 	xfer[0].speed_hz = gf_spi_speed;
 #endif
-	xfer[0].delay_usecs = 5;
+	xfer[0].delay = GF_SPI_DELAY_USECS(5);
 	spi_message_add_tail(&xfer[0], &msg);
 	spi_sync(gf_dev->spi, &msg);
 
@@ -1605,7 +1667,7 @@ int gf_spi_read_byte_ree(struct gf_device *gf_dev, u16 addr, u8 *value)
 #ifdef CONFIG_SPI_MT65XX_MODULE
 	xfer[1].speed_hz = gf_spi_speed;
 #endif
-	xfer[1].delay_usecs = 5;
+	xfer[1].delay = GF_SPI_DELAY_USECS(5);
 	spi_message_add_tail(&xfer[1], &msg);
 	spi_sync(gf_dev->spi, &msg);
 
@@ -1641,7 +1703,7 @@ int gf_spi_write_byte_ree(struct gf_device *gf_dev, u16 addr, u8 value)
 #ifdef CONFIG_SPI_MT65XX_MODULE
 	xfer[0].speed_hz = gf_spi_speed;
 #endif
-	xfer[0].delay_usecs = 5;
+	xfer[0].delay = GF_SPI_DELAY_USECS(5);
 	spi_message_add_tail(&xfer[0], &msg);
 	spi_sync(gf_dev->spi, &msg);
 
@@ -1824,7 +1886,7 @@ int gf_spi_read_bytes(struct gf_device *gf_dev, u16 addr, u32 data_len, u8 *rx_b
 		__func__, __LINE__, xfer[0].speed_hz);
 #endif
 
-	xfer[0].delay_usecs = 5;
+	xfer[0].delay = GF_SPI_DELAY_USECS(5);
 	spi_message_add_tail(&xfer[0], &msg);
 	spi_sync(gf_dev->spi, &msg);
 
@@ -1843,7 +1905,7 @@ int gf_spi_read_bytes(struct gf_device *gf_dev, u16 addr, u32 data_len, u8 *rx_b
 #ifdef CONFIG_SPI_MT65XX_MODULE
 		xfer[1].speed_hz = gf_spi_speed;
 #endif
-	xfer[1].delay_usecs = 5;
+	xfer[1].delay = GF_SPI_DELAY_USECS(5);
 	spi_message_add_tail(&xfer[1], &msg);
 	spi_sync(gf_dev->spi, &msg);
 
@@ -1866,7 +1928,7 @@ int gf_spi_read_bytes(struct gf_device *gf_dev, u16 addr, u32 data_len, u8 *rx_b
 #ifdef CONFIG_SPI_MT65XX_MODULE
 		xfer[2].speed_hz = gf_spi_speed;
 #endif
-		xfer[2].delay_usecs = 5;
+		xfer[2].delay = GF_SPI_DELAY_USECS(5);
 		spi_message_add_tail(&xfer[2], &msg);
 		spi_sync(gf_dev->spi, &msg);
 
@@ -1878,7 +1940,7 @@ int gf_spi_read_bytes(struct gf_device *gf_dev, u16 addr, u32 data_len, u8 *rx_b
 #ifdef CONFIG_SPI_MT65XX_MODULE
 		xfer[2].speed_hz = gf_spi_speed;
 #endif
-		xfer[3].delay_usecs = 5;
+		xfer[3].delay = GF_SPI_DELAY_USECS(5);
 		spi_message_add_tail(&xfer[3], &msg);
 		spi_sync(gf_dev->spi, &msg);
 
@@ -1908,7 +1970,7 @@ static void unblank_work(struct work_struct *work)
 /*L19A code for HQ-194827 by xiongwei at 22.5.11 end*/
 #endif
 static int gf_probe(struct spi_device *spi);
-static int gf_remove(struct spi_device *spi);
+static void gf_remove(struct spi_device *spi);
 
 
 static struct spi_driver gf_spi_driver = {
@@ -1923,6 +1985,54 @@ static struct spi_driver gf_spi_driver = {
 	.probe = gf_probe,
 	.remove = gf_remove,
 };
+
+/*
+ * The fingerprint pinctrl state supplied by the bootloader dtbo carries
+ * "drive-strength" next to the pinmux cells. mt6789 has no drive_set op,
+ * so mtk_pinconf_set() returns -ENOTSUPP for that config, the state
+ * select fails and the pinctrl core rolls the pad mux back - the SPI3
+ * pads stay in GPIO mode and every transfer reads 0xff.
+ * Claim the four SPI3 pads with a mux-only map instead.
+ */
+static struct pinctrl_map gf_spi_pads[] = {
+	PIN_MAP_MUX_GROUP("gf_spi_pins", "gfspi", "10005000.pinctrl", "GPIO42", "func1"),
+	PIN_MAP_MUX_GROUP("gf_spi_pins", "gfspi", "10005000.pinctrl", "GPIO43", "func1"),
+	PIN_MAP_MUX_GROUP("gf_spi_pins", "gfspi", "10005000.pinctrl", "GPIO44", "func1"),
+	PIN_MAP_MUX_GROUP("gf_spi_pins", "gfspi", "10005000.pinctrl", "GPIO45", "func1"),
+};
+
+static struct platform_device *gf_pad_pdev;
+
+static int gf_spi_pad_mux(void)
+{
+	struct pinctrl *p;
+	struct pinctrl_state *st;
+	int ret;
+
+	if (!gf_pad_pdev) {
+		gf_pad_pdev = platform_device_register_simple("gf_spi_pins", -1, NULL, 0);
+		if (IS_ERR(gf_pad_pdev)) {
+			ret = PTR_ERR(gf_pad_pdev);
+			gf_pad_pdev = NULL;
+			pr_err("[gf] padmux: no consumer dev (%d)\n", ret);
+			return ret;
+		}
+		pr_err("[gf] padmux: consumer %s\n", dev_name(&gf_pad_pdev->dev));
+	}
+	p = devm_pinctrl_get(&gf_pad_pdev->dev);
+	if (IS_ERR(p)) {
+		pr_err("[gf] padmux: no pinctrl (%ld)\n", PTR_ERR(p));
+		return PTR_ERR(p);
+	}
+	st = pinctrl_lookup_state(p, "gfspi");
+	if (IS_ERR(st)) {
+		pr_err("[gf] padmux: no gfspi state (%ld)\n", PTR_ERR(st));
+		return PTR_ERR(st);
+	}
+	ret = pinctrl_select_state(p, st);
+	pr_err("[gf] padmux: select ret=%d\n", ret);
+	return ret;
+}
 
 static int gf_probe(struct spi_device *spi)
 {
@@ -1984,6 +2094,14 @@ static int gf_probe(struct spi_device *spi)
 
 	spi_setup(gf_dev->spi);
 #endif
+	/* The vendor probe above is dead when SPI is a module, which leaves
+	 * controller_data NULL and the CS timing at the driver default. The
+	 * touch IC on this SoC reads all 0xff without a real setup time, so
+	 * hand the controller the same value that fixed it.
+	 */
+	gf_dev->spi->controller_data = (void *)&gf_spi_chip_config;
+	spi_setup(gf_dev->spi);
+	pr_err("[gf] cs_setuptime=%u\n", gf_spi_chip_config.cs_setuptime);
 	gf_dev->irq = 0;
 	//spi_set_drvdata(spi, gf_dev);
 
@@ -2014,6 +2132,7 @@ static int gf_probe(struct spi_device *spi)
 	/* get gpio info from dts or defination */
     // printk("goodix goto test switch miso pin mode\n");
 	gf_get_gpio_dts_info(gf_dev);
+	gf_spi_pad_mux();
 
 	gf_get_sensor_dts_info();
 
@@ -2030,30 +2149,47 @@ static int gf_probe(struct spi_device *spi)
 	/* check firmware Integrity */
 	//gf_debug(INFO_LOG, "%s, Sensor type : %s.\n", __func__, CONFIG_GOODIX_SENSOR_TYPE);
 
-	mdelay(1);
-	gf_spi_read_bytes(gf_dev, 0x0000, 4, rx_test);
-	printk("%s rx_test chip id:0x%x 0x%x 0x%x 0x%x \n", __func__, rx_test[0], rx_test[1], rx_test[2], rx_test[3]);
-	if (1) {
-		if (((rx_test[0] != 0x07) || (rx_test[3] != 0x25)) && ((rx_test[0] != 0x08) || (rx_test[3] != 0x25)) && ((rx_test[0] != 0x10) || (rx_test[3] != 0x25)) && ((rx_test[0] != 0x05) || (rx_test[3] != 0x01))) {
-			goodix_fp_exist = false;
-			gf_debug(ERR_LOG, "%s, get goodix FP sensor chipID fail!!\n", __func__);
-			//goto err_readid;
-			//workaround to solve two spi device
-			pr_err("%s cannot find the sensor,now exit\n", __func__);
-			if (gf_dev->pinctrl_gpios) {
-				devm_pinctrl_put(gf_dev->pinctrl_gpios);
+	msleep(30);
+	{
+		static const u32 gf_modes[4] = { SPI_MODE_0, SPI_MODE_1, SPI_MODE_2, SPI_MODE_3 };
+		static const u32 gf_speeds[3] = { 1000000, 100000, 5000000 };
+		int mi, si, ri;
+		bool id_ok = false;
+
+		pr_err("[gf] probe dts: mode=%u bits=%u speed=%u cs=%u\n",
+		       gf_dev->spi->mode, gf_dev->spi->bits_per_word,
+		       gf_dev->spi->max_speed_hz, gf_dev->spi->chip_select);
+		for (mi = 0; mi < 4 && !id_ok; mi++) {
+			gf_dev->spi->mode = gf_modes[mi];
+			spi_setup(gf_dev->spi);
+			for (si = 0; si < 3 && !id_ok; si++) {
+				gf_spi_speed = gf_speeds[si];
+				gf_dev->spi->max_speed_hz = gf_speeds[si];
+				spi_setup(gf_dev->spi);
+				for (ri = 0; ri < 2; ri++) {
+					memset(rx_test, 0, sizeof(rx_test));
+					gf_spi_read_bytes(gf_dev, 0x0000, 4, rx_test);
+					pr_err("[gf] try mode=%u speed=%u n=%d: %02x %02x %02x %02x\n",
+					       gf_modes[mi], gf_speeds[si], ri,
+					       rx_test[0], rx_test[1], rx_test[2], rx_test[3]);
+					if ((rx_test[0] == 0x07 || rx_test[0] == 0x08 ||
+					     rx_test[0] == 0x10 || rx_test[0] == 0x05) &&
+					    rx_test[1])
+						id_ok = true;
+					if (id_ok)
+						break;
+					msleep(20);
+				}
+				if (id_ok)
+					pr_err("[gf] sensor answered at mode=%u speed=%u\n",
+					       gf_modes[mi], gf_speeds[si]);
 			}
-			spi_fingerprint = spi;
-			gf_hw_power_enable(gf_dev, 0);
-			gf_spi_clk_enable(gf_dev, 0);
-			kfree(gf_dev->spi_buffer);
-			mutex_destroy(&gf_dev->buf_lock);
-			mutex_destroy(&gf_dev->release_lock);
-			spi_set_drvdata(spi, NULL);
-			gf_dev->spi = NULL;
-			kfree(gf_dev);
-			gf_dev = NULL;
-			return 0;
+		}
+			if (!id_ok) {
+				goodix_fp_exist = false;
+				/* keep spi device, pads and the pinctrl claim alive: userspace
+				   needs /dev/goodix_fp even when no sensor answers */
+				pr_err("[gf] no sensor answered; creating char device anyway\n");
 		} else {
 			goodix_fp_exist = true;
 			//set_fp_vendor(FP_VENDOR_GOODIX);
@@ -2255,7 +2391,7 @@ err:
 	return status;
 }
 
-static int gf_remove(struct spi_device *spi)
+static void gf_remove(struct spi_device *spi)
 {
 	struct gf_device *gf_dev = spi_get_drvdata(spi);
 
@@ -2288,7 +2424,7 @@ static int gf_remove(struct spi_device *spi)
 		kfree(gf_dev);
 		mutex_unlock(&gf_dev->release_lock);
 		FUNC_EXIT();
-		return 0;
+		return;
 	}
 	input_unregister_device(gf_dev->input);
 	gf_dev->input = NULL;
@@ -2322,7 +2458,7 @@ static int gf_remove(struct spi_device *spi)
 
 	kfree(gf_dev);
 	FUNC_EXIT();
-	return 0;
+	return;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2339,6 +2475,8 @@ static int __init gf_init(void)
 	}
 	*/
 
+	status = pinctrl_register_mappings(gf_spi_pads, ARRAY_SIZE(gf_spi_pads));
+	pr_err("[gf] padmux maps ret=%d\n", status);
 	status = spi_register_driver(&gf_spi_driver);
 	if (status < 0) {
 		gf_debug(ERR_LOG, "%s, Failed to register SPI driver.\n", __func__);

@@ -58,6 +58,8 @@
 #include <irq_register.h>
 #include <../teei_fp/fp_func.h>
 
+MODULE_IMPORT_NS(DMA_BUF);
+
 #if IS_ENABLED(CONFIG_MICROTRUST_TZ_DRIVER_MTK_BOOTPROF) && IS_ENABLED(CONFIG_MTPROF)
 
 #if KERNEL_VERSION(4, 19, 0) <= LINUX_VERSION_CODE
@@ -200,7 +202,7 @@ static struct class *driver_class;
 static dev_t teei_client_device_no;
 static struct cdev teei_client_cdev;
 
-DEFINE_KTHREAD_WORKER(ut_fastcall_worker);
+struct kthread_worker ut_fastcall_worker;
 
 
 static struct tz_driver_state *tz_drv_state;

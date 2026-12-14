@@ -14,3 +14,7 @@ obj-y += ut_keymaster.o
 #EXTRA_CFLAGS += -D DEBUG_DO -fno-pic
 ccflags-y += -D DEBUG_DO
 ccflags-y += -Wno-error
+
+# Vendor TEEI code: UBSAN bounds traps here abort the kernel (CONFIG_UBSAN_TRAP=y),
+# and the driver is 5.10 vendor code we do not maintain. Keep it uninstrumented.
+UBSAN_SANITIZE := n

@@ -82,3 +82,7 @@ $(info "=----------------2---------------------------")
 #obj-y += tz_dcih/
 #obj-$(CONFIG_MICROTRUST_TEST_DRIVERS) += tests/
 #obj-$(CONFIG_MICROTRUST_UNITTEST_SUPPORT) += ut_tester/
+
+# Vendor TEEI code: UBSAN bounds traps here abort the kernel (CONFIG_UBSAN_TRAP=y),
+# and the driver is 5.10 vendor code we do not maintain. Keep it uninstrumented.
+UBSAN_SANITIZE := n

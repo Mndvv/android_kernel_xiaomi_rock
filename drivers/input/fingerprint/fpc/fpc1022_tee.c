@@ -33,6 +33,12 @@
 #include <linux/clk.h>
 #include <linux/delay.h>
 #include <linux/gpio.h>
+#include <linux/gpio/driver.h>
+#include <linux/pinctrl/consumer.h>
+
+/* 6.6 removed spi_transfer.delay_usecs in favour of struct spi_delay */
+#define FPC_SPI_DELAY_USECS(_us) \
+	((struct spi_delay){ .value = (_us), .unit = SPI_DELAY_UNIT_USECS })
 #include <linux/input.h>
 #include <linux/interrupt.h>
 #include <linux/kernel.h>
@@ -86,7 +92,7 @@ extern int mtk_drm_early_resume(int timeout);
 #define FPC1022_CHIP 0x1000
 #define FPC1022_CHIP_MASK_SENSOR_TYPE 0xf000
 
-#define GPIO_GET(pin) __gpio_get_value(pin)	//get input pin value
+#define GPIO_GET(pin) gpio_get_value(pin)	//get input pin value
 
 #define GPIOIRQ 2		//XPT
 //void mt_spi_enable_clk(struct mt_spi_t *ms);
@@ -95,8 +101,9 @@ extern int mtk_drm_early_resume(int timeout);
 struct regulator *regu_buck;
 
 #ifdef CONFIG_SPI_MT65XX_MODULE
-extern void mt_spi_enable_master_clk(struct spi_device *spidev);
-extern void mt_spi_disable_master_clk(struct spi_device *spidev);
+/* 6.6 spi-mt65xx gates spi_clk per message, so these vendor hooks are no-ops */
+void mt_spi_enable_master_clk(struct spi_device *spidev) { }
+void mt_spi_disable_master_clk(struct spi_device *spidev) { }
 #endif
 
 /********xinan_bp for dual_TA begain *********/
@@ -357,7 +364,7 @@ static ssize_t irq_get(struct device *device,
 		       struct device_attribute *attribute, char *buffer)
 {
 	struct fpc1022_data *fpc1022 = dev_get_drvdata(device);
-	int irq = __gpio_get_value(fpc1022->irq_gpio);
+	int irq = gpio_get_value(fpc1022->irq_gpio);
 	return scnprintf(buffer, PAGE_SIZE, "%i\n", irq);
 }
 
@@ -715,7 +722,7 @@ static int spi_read_hwid(struct spi_device *spi, u8 *rx_buf)
 	tmp_buf[0] = addr;
 	xfer[0].tx_buf = tmp_buf;
 	xfer[0].len = 1;
-	xfer[0].delay_usecs = 5;
+	xfer[0].delay = FPC_SPI_DELAY_USECS(5);
 
 #ifdef CONFIG_SPI_MT65XX_MODULE
 	xfer[0].speed_hz = spi_speed;
@@ -728,7 +735,7 @@ static int spi_read_hwid(struct spi_device *spi, u8 *rx_buf)
 	xfer[1].tx_buf = tmp_buf + 2;
 	xfer[1].rx_buf = tmp_buf + 4;
 	xfer[1].len = 2;
-	xfer[1].delay_usecs = 5;
+	xfer[1].delay = FPC_SPI_DELAY_USECS(5);
 
 #ifdef CONFIG_SPI_MT65XX_MODULE
 	xfer[1].speed_hz = spi_speed;

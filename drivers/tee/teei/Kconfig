@@ -174,4 +174,3 @@ config MICROTRUST_TZDRIVER_DYNAMICAL_DEBUG
 	  This framework supports DCIH and GP API test drivers.
 	  Say Y if you would like to enable the test framework.
 	  If unsure, say N.
-

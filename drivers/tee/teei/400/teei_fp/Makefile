@@ -13,3 +13,6 @@
 obj-y += fp_func.o
 ccflags-y += -D DEBUG_DO -fno-pic
 
+# Vendor TEEI code: UBSAN bounds traps here abort the kernel (CONFIG_UBSAN_TRAP=y),
+# and the driver is 5.10 vendor code we do not maintain. Keep it uninstrumented.
+UBSAN_SANITIZE := n

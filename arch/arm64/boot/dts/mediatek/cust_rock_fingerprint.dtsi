@@ -23,6 +23,7 @@
 		fpc,enable-wakeup;
 		spi-max-frequency = <10000000>;
 		netlink-event = <30>;
+		avdd-gpio = <&pio 106 0>;
 		status = "okay";
 	};
 };

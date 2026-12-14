@@ -34,6 +34,8 @@ struct tee_shm_pool;
  * @list_shm:	List of shared memory object owned by this context
  * @hostname:	to distinguish which TEE subsystem will serving client requests
  * @data:	driver specific context data, managed by the driver
+ * @kclient:	opened by the in-kernel client, ioctl arguments are kernel
+ *		addresses
  */
 struct tee_context {
 	struct tee_device *teedev;
@@ -41,6 +43,7 @@ struct tee_context {
 	u8 hostname[TEE_MAX_HOSTNAME_SIZE];
 	void *data;
 	struct mutex mutex;
+	bool kclient;
 };
 
 struct tee_param_memref {
