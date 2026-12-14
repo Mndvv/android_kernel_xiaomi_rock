@@ -31,7 +31,7 @@ CONFIG_MTK_MDP=m
 CONFIG_MTK_MDP_MT6893=m
 CONFIG_MTK_MDP_MT6983=m
 CONFIG_MTK_MML=m
-CONFIG_MTK_MKP=m
+# CONFIG_MTK_MKP is not set
 CONFIG_MMPROFILE=m
 CONFIG_MTK_LENS=m
 CONFIG_MTK_V4L2_LENS=m
@@ -769,3 +769,23 @@ CONFIG_SND_SOC_MT6358=m
 CONFIG_SND_SOC_MT6359=m
 # SPWM debugfs interface, built as a module in the working make config.
 CONFIG_MTK_SWPM_DBG_COMMON=m
+
+#================================= 6.6 port: bring-up logging + display =========
+# Log persistence has to exist before any module is loaded, because a port that
+# dies early never reaches modprobe. log_store persists the kernel log into the
+# expdb region so it survives the reboot; mtk_printk_ctrl handles early printk.
+CONFIG_MTK_DRAM_LOG_STORE=y
+CONFIG_MTK_PRINTK=y
+CONFIG_MTK_PRINTK_UART_CONSOLE=y
+# This device's panel: the driver was in tree but its Kconfig symbol never
+# existed, so it could not be selected at all.
+CONFIG_DRM_PANEL_SAMSUNG_ANA6705_CMD_FHDP=m
+# NOTE: CONFIG_DRM_MEDIATEK (upstream) stays on: drivers/gpu/mediatek/ged
+# includes disp_arr.h from its include path, so turning it off breaks GED.
+CONFIG_CMDLINE="console=ttynull stack_depot_disable=on cgroup_disable=pressure kasan.stacktrace=off bootconfig ioremap_guard maxcpus=1 mitigations=off nospectre_bhb ramoops.mem_address=0x48090000 ramoops.mem_size=0xE0000 ramoops.console_size=0x40000 ramoops.record_size=0x10000"
+
+CONFIG_COMMON_CLK_MTK_DISABLE_UNUSED=m
+
+CONFIG_MTK_SCPSYS_DISABLE_UNUSED=m
+
+CONFIG_PANIC_TIMEOUT=0
