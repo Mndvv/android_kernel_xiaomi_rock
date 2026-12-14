@@ -165,6 +165,7 @@
 enum mtk_iommu_plat {
 	M4U_MT2712,
 	M4U_MT6779,
+	M4U_MT6789,
 	M4U_MT6795,
 	M4U_MT8167,
 	M4U_MT8173,
@@ -1173,14 +1174,16 @@ static int mtk_iommu_mm_dts_parse(struct device *dev, struct component_match **m
 		}
 
 		/*
-		 * It may have two level smi-common. the node is smi-sub-common if it
-		 * has a new mediatek,smi property. otherwise it is smi-commmon.
+		 * Walk multi-level smi-sub-common links until reaching root smi-common.
 		 */
-		smicomm_node = of_parse_phandle(smi_subcomm_node, "mediatek,smi", 0);
-		if (smicomm_node)
-			of_node_put(smi_subcomm_node);
-		else
+		smicomm_node = smi_subcomm_node;
+		while ((smi_subcomm_node = of_parse_phandle(smicomm_node, "mediatek,smi", 0)) != NULL &&
+		       !of_property_read_bool(smicomm_node, "smi-common")) {
+			of_node_put(smicomm_node);
 			smicomm_node = smi_subcomm_node;
+		}
+		if (smi_subcomm_node)
+			of_node_put(smi_subcomm_node);
 
 		/*
 		 * All the larbs that connect to one IOMMU must connect with the same
@@ -1532,6 +1535,34 @@ static const struct mtk_iommu_plat_data mt6779_data = {
 	.larbid_remap  = {{0}, {1}, {2}, {3}, {5}, {7, 8}, {10}, {9}},
 };
 
+static const struct mtk_iommu_iova_region mt6789_multi_dom[] = {
+	{ .iova_base = 0x0, .size = SZ_4G },		/* disp : 0 ~ 4G */
+	#if IS_ENABLED(CONFIG_ARCH_DMA_ADDR_T_64BIT)
+	{ .iova_base = SZ_4G, .size = SZ_4G },		/* vdec : 4G ~ 8G */
+	{ .iova_base = SZ_4G * 2, .size = SZ_4G },	/* cam/mdp : 8G ~ 12G */
+	#endif
+};
+
+static const unsigned int mt6789_larb_region_msk[ARRAY_SIZE(mt6789_multi_dom)][MTK_LARB_NR_MAX] = {
+	[0] = { [0] = ~0, [1] = ~0 },
+	[1] = { [4] = ~0, [7] = ~0 },
+	[2] = { [2] = ~0, [9] = ~0, [13] = ~0, [14] = ~0, [16] = ~0, [17] = ~0, [20] = ~0 },
+};
+
+static const struct mtk_iommu_plat_data mt6789_data = {
+	.m4u_plat       = M4U_MT6789,
+	.flags          = HAS_BCLK | HAS_SUB_COMM_2BITS | OUT_ORDER_WR_EN |
+			  WR_THROT_EN | IOVA_34_EN | SHARE_PGTABLE | MTK_IOMMU_TYPE_MM,
+	.hw_list        = &m4ulist,
+	.inv_sel_reg    = REG_MMU_INV_SEL_GEN2,
+	.banks_num      = 1,
+	.banks_enable   = {true},
+	.iova_region    = mt6789_multi_dom,
+	.iova_region_nr = ARRAY_SIZE(mt6789_multi_dom),
+	.iova_region_larb_msk = mt6789_larb_region_msk,
+	.larbid_remap   = {{0}, {1}, {2}, {3}, {4}, {5}, {6}, {7}},
+};
+
 static const struct mtk_iommu_plat_data mt6795_data = {
 	.m4u_plat     = M4U_MT6795,
 	.flags	      = HAS_4GB_MODE | HAS_BCLK | RESET_AXI |
@@ -1771,6 +1802,7 @@ static const struct mtk_iommu_plat_data mt8365_data = {
 static const struct of_device_id mtk_iommu_of_ids[] = {
 	{ .compatible = "mediatek,mt2712-m4u", .data = &mt2712_data},
 	{ .compatible = "mediatek,mt6779-m4u", .data = &mt6779_data},
+	{ .compatible = "mediatek,mt6789-disp-iommu", .data = &mt6789_data},
 	{ .compatible = "mediatek,mt6795-m4u", .data = &mt6795_data},
 	{ .compatible = "mediatek,mt8167-m4u", .data = &mt8167_data},
 	{ .compatible = "mediatek,mt8173-m4u", .data = &mt8173_data},

@@ -13,6 +13,15 @@
 #include <linux/platform_device.h>
 #include <linux/regmap.h>
 #include <linux/reset-controller.h>
+#include <linux/workqueue.h>
+
+static int syscon_rst_diag_calls, syscon_rst_diag_err = -999;
+static void syscon_rst_diag_fn(struct work_struct *w)
+{
+	pr_emerg("BOOT_DIAG reset-ti-syscon: calls=%d err=%d\n",
+		 syscon_rst_diag_calls, syscon_rst_diag_err);
+}
+static DECLARE_DELAYED_WORK(syscon_rst_diag_work, syscon_rst_diag_fn);
 
 #include <dt-bindings/reset/ti-syscon.h>
 
@@ -159,6 +168,7 @@ static const struct reset_control_ops ti_syscon_reset_ops = {
 static int ti_syscon_reset_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
+	syscon_rst_diag_calls++;
 	struct device_node *np = dev->of_node;
 	struct ti_syscon_reset_data *data;
 	struct regmap *regmap;
@@ -204,7 +214,8 @@ static int ti_syscon_reset_probe(struct platform_device *pdev)
 	data->controls = controls;
 	data->nr_controls = nr_controls;
 
-	return devm_reset_controller_register(dev, &data->rcdev);
+	syscon_rst_diag_err = devm_reset_controller_register(dev, &data->rcdev);
+	return syscon_rst_diag_err;
 }
 
 static const struct of_device_id ti_syscon_reset_of_match[] = {
@@ -220,7 +231,18 @@ static struct platform_driver ti_syscon_reset_driver = {
 		.of_match_table = ti_syscon_reset_of_match,
 	},
 };
-module_platform_driver(ti_syscon_reset_driver);
+static int __init ti_syscon_rst_mod_init(void)
+{
+	schedule_delayed_work(&syscon_rst_diag_work, msecs_to_jiffies(6000));
+	return platform_driver_register(&ti_syscon_reset_driver);
+}
+static void __exit ti_syscon_rst_mod_exit(void)
+{
+	cancel_delayed_work_sync(&syscon_rst_diag_work);
+	platform_driver_unregister(&ti_syscon_reset_driver);
+}
+module_init(ti_syscon_rst_mod_init);
+module_exit(ti_syscon_rst_mod_exit);
 
 MODULE_AUTHOR("Andrew F. Davis <afd@ti.com>");
 MODULE_AUTHOR("Suman Anna <s-anna@ti.com>");

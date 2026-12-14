@@ -32,6 +32,26 @@ static int disable_unused_probe(struct platform_device *pdev)
 	if (!clk_con)
 		return 0;
 
+	for (i = 0; i < clk_con; i++) {
+		struct clk *p;
+
+		clk = of_clk_get(pdev->dev.of_node, i);
+		if (IS_ERR(clk)) {
+			if (PTR_ERR(clk) == -EPROBE_DEFER)
+				return -EPROBE_DEFER;
+			continue;
+		}
+		for (p = clk; p; p = clk_get_parent(p)) {
+			struct clk_hw *hw = __clk_get_hw(p);
+
+			if (hw && clk_hw_get_num_parents(hw) > 0 && !clk_get_parent(p)) {
+				clk_put(clk);
+				return -EPROBE_DEFER;
+			}
+		}
+		clk_put(clk);
+	}
+
 	pr_notice("disable_unused dev: %s ongo\n",
 					pdev->name);
 	pm_runtime_enable(&pdev->dev);

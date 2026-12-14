@@ -289,6 +289,8 @@ int mtk_drm_gateic_write_multiple_bytes(unsigned char addr,
 #endif
 }
 
+static bool mtk_panel_i2c_registered;
+
 static struct platform_driver *const mtk_drm_gateic_drivers[] = {
 	&mtk_gateic_rt4801h_driver,
 	&mtk_gateic_rt4831a_driver,
@@ -316,10 +318,16 @@ static int __init mtk_drm_gateic_init(void)
 
 	DDPMSG("%s, add i2c driver\n", __func__);
 	ret = i2c_add_driver(&mtk_panel_i2c_driver);
-	if (ret < 0) {
+	if (ret == -EBUSY) {
+		DDPMSG("%s, i2c driver '%s' already registered, skipping\n",
+		       __func__, mtk_panel_i2c_driver.driver.name);
+		ret = 0;
+	} else if (ret < 0) {
 		DDPPR_ERR("%s, failed to register i2c driver: %d\n",
 			  __func__, ret);
-		return ret;
+		goto err;
+	} else {
+		mtk_panel_i2c_registered = true;
 	}
 
 	DDPMSG("%s-, ret:%d\n", __func__, ret);
@@ -343,7 +351,8 @@ static void __exit mtk_drm_gateic_exit(void)
 	for (i = ARRAY_SIZE(mtk_drm_gateic_drivers) - 1; i >= 0; i--)
 		platform_driver_unregister(mtk_drm_gateic_drivers[i]);
 
-	i2c_del_driver(&mtk_panel_i2c_driver);
+	if (mtk_panel_i2c_registered)
+		i2c_del_driver(&mtk_panel_i2c_driver);
 #else
 	return 0;
 #endif

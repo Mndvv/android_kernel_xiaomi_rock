@@ -104,6 +104,8 @@ static int mtk_devinfo_probe(struct platform_device *pdev)
 	econfig.reg_read = mtk_reg_read;
 	econfig.priv = priv;
 	econfig.dev = dev;
+	/* 6.6 nvmem only exposes provider child nodes as cells on opt-in */
+	econfig.add_legacy_fixed_of_cells = true;
 	nvmem = devm_nvmem_register(dev, &econfig);
 
 	return PTR_ERR_OR_ZERO(nvmem);

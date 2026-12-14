@@ -28,6 +28,7 @@
 #include <linux/ioport.h>
 #include <linux/io.h>
 #include <linux/atomic.h>
+#include <linux/errno.h>
 #include <linux/types.h>
 #include <linux/scmi_protocol.h>
 #include "sspm_define.h"
@@ -61,6 +62,9 @@ static ssize_t sspm_alive_show(struct device *kobj,
 	int ret;
 	struct scmi_tinysys_info_st *tinfo = get_scmi_tinysys_info();
 
+	if (!tinfo)
+		return snprintf(buf, PAGE_SIZE, "Dead\n");
+
 	msg_data.cmd = 0xDEAD;
 
 	ret = scmi_tinysys_common_set(tinfo->ph, scmi_plt_id,
@@ -83,6 +87,11 @@ int __init sspm_plt_init(void)
 #endif
 	unsigned int *mark;
 	unsigned char *b;
+
+	if (!tinfo) {
+		pr_err("SSPM: tinysys SCMI provider missing, plt init skipped\n");
+		return -ENODEV;
+	}
 
 	ret = sspm_sysfs_create_file(&dev_attr_sspm_alive);
 	if (unlikely(ret != 0))

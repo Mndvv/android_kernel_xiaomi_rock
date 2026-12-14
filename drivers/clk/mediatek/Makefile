@@ -152,7 +152,7 @@ obj-$(CONFIG_COMMON_CLK_MT8516_AUDSYS) += clk-mt8516-aud.o
 
 obj-$(CONFIG_COMMON_CLK_MEDIATEK) += clk-common.o
 clk-common-$(CONFIG_COMMON_CLK_MEDIATEK) += clk-mtk.o clk-pll.o clk-gate.o clk-apmixed.o clk-cpumux.o reset.o clk-mux.o clkchk.o clk-fmeter.o mtk-pd-chk.o clkdbg.o
-obj-$(CONFIG_COMMON_CLK_MEDIATEK) += clk-disable-unused.o
+obj-$(CONFIG_COMMON_CLK_MTK_DISABLE_UNUSED) += clk-disable-unused.o
 obj-$(CONFIG_COMMON_CLK_MT2712) += clk-mt2712.o
 obj-$(CONFIG_COMMON_CLK_MT6789) += clk-mt6789.o clk-bringup.o
 obj-$(CONFIG_COMMON_CLK_MT6789_AUDIOSYS) += clk-mt6789-audiosys.o

@@ -2556,8 +2556,12 @@ int musb_gadget_setup(struct musb *musb)
 #endif
 
 	status = usb_add_gadget_udc(musb->controller, &musb->g);
-	if (status)
+	if (status) {
+		pr_err("musb: usb_add_gadget_udc(%s) failed: %d\n",
+		       musb->g.name, status);
 		goto err;
+	}
+	pr_err("musb: UDC %s registered\n", musb->g.name);
 
 	return 0;
 err:

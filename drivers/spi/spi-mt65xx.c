@@ -241,6 +241,9 @@ static const struct of_device_id mtk_spi_of_match[] = {
 	{ .compatible = "mediatek,mt6765-spi",
 		.data = (void *)&mt6765_compat,
 	},
+	{ .compatible = "mediatek,mt6789-spi",
+		.data = (void *)&mt6765_compat,
+	},
 	{ .compatible = "mediatek,mt7622-spi",
 		.data = (void *)&mt7622_compat,
 	},
@@ -478,11 +481,15 @@ static void mtk_spi_set_cs(struct spi_device *spi, bool enable)
 	}
 }
 
+static unsigned long mtk_spi_cs_timing_dumped;
+
 static void mtk_spi_prepare_transfer(struct spi_master *master,
-				     u32 speed_hz)
+				     struct spi_device *spi, u32 speed_hz)
 {
-	u32 div, sck_time, reg_val;
+	u32 div, sck_time, cs_time, reg_val;
+	u32 cs_setuptime, cs_holdtime, cs_idletime;
 	struct mtk_spi *mdata = spi_master_get_devdata(master);
+	struct mtk_chip_config *chip_config = spi->controller_data;
 
 	if (speed_hz < mdata->spi_clk_hz / 2)
 		div = DIV_ROUND_UP(mdata->spi_clk_hz, speed_hz);
@@ -490,6 +497,31 @@ static void mtk_spi_prepare_transfer(struct spi_master *master,
 		div = 1;
 
 	sck_time = (div + 1) / 2;
+	cs_time = sck_time * 2;
+
+	/*
+	 * 5.10 vendor tree (spi-mt65xx.c:517-573) programmed the chip-supplied
+	 * CS delays here and fell back to cs_time. Upstream 6.6 dropped that
+	 * and only honours the generic spi->cs_setup/cs_hold/cs_inactive
+	 * delays in mtk_spi_set_hw_cs_timing(), which returns without writing
+	 * anything when they are zero -- and the vendor touch driver
+	 * (nt36xxx.c:157, cs_setuptime = 50) only fills mtk_chip_config, so
+	 * CFG0/CFG1 kept reset values. Restore the vendor behaviour.
+	 */
+	if (chip_config->cs_setuptime)
+		cs_setuptime = chip_config->cs_setuptime;
+	else
+		cs_setuptime = cs_time;
+
+	if (chip_config->cs_holdtime)
+		cs_holdtime = chip_config->cs_holdtime;
+	else
+		cs_holdtime = cs_time;
+
+	if (chip_config->cs_idletime)
+		cs_idletime = chip_config->cs_idletime;
+	else
+		cs_idletime = cs_time;
 
 	if (mdata->dev_comp->enhance_timing) {
 		reg_val = readl(mdata->base + SPI_CFG2_REG);
@@ -500,6 +532,16 @@ static void mtk_spi_prepare_transfer(struct spi_master *master,
 		reg_val |= (((sck_time - 1) & 0xffff)
 			   << SPI_CFG2_SCK_LOW_OFFSET);
 		writel(reg_val, mdata->base + SPI_CFG2_REG);
+
+		/* enhance_timing: hold in [15:0], setup in [31:16] */
+		reg_val = readl(mdata->base + SPI_CFG0_REG);
+		reg_val &= ~(0xffff << SPI_ADJUST_CFG0_CS_HOLD_OFFSET);
+		reg_val |= (((cs_holdtime - 1) & 0xffff)
+			   << SPI_ADJUST_CFG0_CS_HOLD_OFFSET);
+		reg_val &= ~(0xffff << SPI_ADJUST_CFG0_CS_SETUP_OFFSET);
+		reg_val |= (((cs_setuptime - 1) & 0xffff)
+			   << SPI_ADJUST_CFG0_CS_SETUP_OFFSET);
+		writel(reg_val, mdata->base + SPI_CFG0_REG);
 	} else {
 		reg_val = readl(mdata->base + SPI_CFG0_REG);
 		reg_val &= ~(0xff << SPI_CFG0_SCK_HIGH_OFFSET);
@@ -507,7 +549,35 @@ static void mtk_spi_prepare_transfer(struct spi_master *master,
 			   << SPI_CFG0_SCK_HIGH_OFFSET);
 		reg_val &= ~(0xff << SPI_CFG0_SCK_LOW_OFFSET);
 		reg_val |= (((sck_time - 1) & 0xff) << SPI_CFG0_SCK_LOW_OFFSET);
+		reg_val &= ~(0xff << SPI_CFG0_CS_HOLD_OFFSET);
+		reg_val |= (((cs_holdtime - 1) & 0xff)
+			   << SPI_CFG0_CS_HOLD_OFFSET);
+		reg_val &= ~(0xff << SPI_CFG0_CS_SETUP_OFFSET);
+		reg_val |= (((cs_setuptime - 1) & 0xff)
+			   << SPI_CFG0_CS_SETUP_OFFSET);
 		writel(reg_val, mdata->base + SPI_CFG0_REG);
+	}
+
+	reg_val = readl(mdata->base + SPI_CFG1_REG);
+	reg_val &= ~SPI_CFG1_CS_IDLE_MASK;
+	reg_val |= (((cs_idletime - 1) & 0xff) << SPI_CFG1_CS_IDLE_OFFSET);
+	writel(reg_val, mdata->base + SPI_CFG1_REG);
+
+	/*
+	 * One-shot bring-up dump, once per SPI bus. Firing for every controller
+	 * lets the fingerprint bus be compared against the touch bus, which is
+	 * the same driver on the same SoC.
+	 */
+	if (!test_and_set_bit(master->bus_num & 31,
+			      &mtk_spi_cs_timing_dumped)) {
+		dev_info(mdata->dev,
+			 "bringup cs_timing speed=%u clk=%u div=%u sck=%u setup=%u hold=%u idle=%u CFG0=0x%08x CFG1=0x%08x CFG2=0x%08x cmd=0x%08x\n",
+			 speed_hz, mdata->spi_clk_hz, div, sck_time,
+			 cs_setuptime, cs_holdtime, cs_idletime,
+			 readl(mdata->base + SPI_CFG0_REG),
+			 readl(mdata->base + SPI_CFG1_REG),
+			 readl(mdata->base + SPI_CFG2_REG),
+			 readl(mdata->base + SPI_CMD_REG));
 	}
 }
 
@@ -631,7 +701,7 @@ static int mtk_spi_fifo_transfer(struct spi_master *master,
 	mdata->cur_transfer = xfer;
 	mdata->xfer_len = min(MTK_SPI_MAX_FIFO_SIZE, xfer->len);
 	mdata->num_xfered = 0;
-	mtk_spi_prepare_transfer(master, xfer->speed_hz);
+	mtk_spi_prepare_transfer(master, spi, xfer->speed_hz);
 	mtk_spi_setup_packet(master);
 
 	if (xfer->tx_buf) {
@@ -664,7 +734,7 @@ static int mtk_spi_dma_transfer(struct spi_master *master,
 	mdata->cur_transfer = xfer;
 	mdata->num_xfered = 0;
 
-	mtk_spi_prepare_transfer(master, xfer->speed_hz);
+	mtk_spi_prepare_transfer(master, spi, xfer->speed_hz);
 
 	cmd = readl(mdata->base + SPI_CMD_REG);
 	if (xfer->tx_buf)
@@ -953,7 +1023,8 @@ static int mtk_spi_mem_exec_op(struct spi_mem *mem,
 
 	mtk_spi_reset(mdata);
 	mtk_spi_hw_init(mem->spi->master, mem->spi);
-	mtk_spi_prepare_transfer(mem->spi->master, mem->spi->max_speed_hz);
+	mtk_spi_prepare_transfer(mem->spi->master, mem->spi,
+				 mem->spi->max_speed_hz);
 
 	reg_val = readl(mdata->base + SPI_CFG3_IPM_REG);
 	/* opcode byte len */
@@ -1176,6 +1247,16 @@ static int mtk_spi_probe(struct platform_device *pdev)
 						     "wrong pad-sel[%d]: %u\n",
 						     i, mdata->pad_sel[i]);
 		}
+
+		/*
+		 * 5.10 vendor tree (BSP.TOUCH 2021.03.29, FTS_TP_ADD):
+		 * every "mediatek,pad-select" entry is a real chip select,
+		 * so num_chipselect has to follow the DT instead of the
+		 * default 1. rock.dts overrides the dtsi value with
+		 * <0>,<1> for focaltech@0/novatek@0, and without this the
+		 * pad_num != num_chipselect check below fails spi0 probe.
+		 */
+		master->num_chipselect = mdata->pad_num;
 	}
 
 	platform_set_drvdata(pdev, master);
@@ -1242,9 +1323,16 @@ static int mtk_spi_probe(struct platform_device *pdev)
 				"pad_num does not match num_chipselect(%d != %d)\n",
 				mdata->pad_num, master->num_chipselect);
 
+		/*
+		 * 5.10 vendor tree disables this check (FTS_TP_ADD) for the
+		 * same reason: the pads are hardware chip selects and
+		 * rock.dts declares no cs-gpios. Kept here for reference.
+		 */
+#if 0
 		if (!master->cs_gpiods && master->num_chipselect > 1)
 			return dev_err_probe(dev, -EINVAL,
 				"cs_gpios not specified and num_chipselect > 1\n");
+#endif
 	}
 
 	if (mdata->dev_comp->dma_ext)

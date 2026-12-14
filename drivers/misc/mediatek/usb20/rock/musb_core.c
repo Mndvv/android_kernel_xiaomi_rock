@@ -2377,6 +2377,8 @@ int musb_init_controller(struct device *dev, int nIrq, void __iomem *ctrl)
 	u8 u8_busperf3 = 0;
 	/* resolve CR ALPS01823375 */
 
+	pr_err("musb: init_controller enter, nIrq=%d\n", nIrq);
+
 	/* The driver might handle more features than the board; OK.
 	 * Fail when the board needs a feature that's not enabled.
 	 */
@@ -2559,9 +2561,10 @@ int musb_init_controller(struct device *dev, int nIrq, void __iomem *ctrl)
 	 */
 	status = mt_usb_otg_switch_init(glue);
 	if (status < 0) {
-		DBG(0, "failed to initialize switch\n");
+		pr_err("musb: mt_usb_otg_switch_init failed: %d\n", status);
 		goto fail3;
 	}
+	pr_err("musb: otg switch init ok\n");
 #else
 	/* initial done, turn off usb */
 	musb_platform_disable(musb);
@@ -4301,6 +4304,9 @@ static int musb_probe(struct platform_device *pdev)
 #endif
 #endif
 	int ret = -ENOMEM;
+	int irq;
+	unsigned int nres;
+	struct resource *res;
 
 	glue = kzalloc(sizeof(*glue), GFP_KERNEL);
 	if (!glue)
@@ -4383,8 +4389,30 @@ static int musb_probe(struct platform_device *pdev)
 
 	platform_set_drvdata(pdev, glue);
 
-	ret = platform_device_add_resources(musb_pdev,
-				pdev->resource, pdev->num_resources);
+	/*
+	 * 6.6 of_device_alloc() fills only address resources, so the parent
+	 * mt_usb device carries no IORESOURCE_IRQ for the musb-hdrc child to
+	 * inherit and musb_main's probe dies in platform_get_irq() with
+	 * -ENXIO. Add the parent's DT irq explicitly, the way 5.10's
+	 * of_irq_to_resource_table() did. The child must keep dev.of_node
+	 * NULL: with the parent's node platform_match() would try
+	 * of_driver_match_device() first and bind mt_usb to it recursively.
+	 */
+	irq = platform_get_irq(pdev, 0);
+	nres = pdev->num_resources;
+	res = kcalloc(nres + 1, sizeof(*res), GFP_KERNEL);
+	if (!res) {
+		ret = -ENOMEM;
+		goto err2;
+	}
+	memcpy(res, pdev->resource, sizeof(*res) * nres);
+	if (irq > 0) {
+		res[nres] = (struct resource)DEFINE_RES_IRQ(irq);
+		nres++;
+	}
+	DBG(0, "musb-hdrc resources=%u parent_irq=%d\n", nres, irq);
+	ret = platform_device_add_resources(musb_pdev, res, nres);
+	kfree(res);
 	if (ret) {
 		dev_notice(&pdev->dev, "failed to add resources\n");
 		goto err2;

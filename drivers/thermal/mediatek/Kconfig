@@ -67,12 +67,13 @@ config MTK_CHARGER_THERMAL
 
 config MTK_MD_THERMAL
 	tristate "Mediatek Modem cooling framework"
-	depends on MTK_ECCCI_DRIVER
 	help
-	  Enable this option to turn on modem throttle mechanisms
-	  for Mediatek platforms.
-	  This option depends on MTK_ECCCI_DRIVER which is the
-	  IPC interface between AP SoC and modem.
+	  Enable this option to register the modem PA cooling
+	  devices (mutt-pa1) that the thermal userspace requires.
+	  The modem IPC entry point is resolved lazily with
+	  symbol_get(), so this does not depend on MTK_ECCCI_DRIVER:
+	  without it the cooling device registers and throttle
+	  requests are dropped.
 
 config MTK_PMIC_THERMAL
 	tristate "PMIC thermal sensor driver for Mediatek SoCs"

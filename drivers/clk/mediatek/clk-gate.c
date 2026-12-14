@@ -21,6 +21,7 @@ struct mtk_clk_gate {
 	int		clr_ofs;
 	int		sta_ofs;
 	u8		bit;
+	bool		registered;
 };
 
 static inline struct mtk_clk_gate *to_mtk_clk_gate(struct clk_hw *hw)
@@ -40,11 +41,21 @@ static u32 mtk_get_clockgating(struct clk_hw *hw)
 
 static int mtk_cg_bit_is_cleared(struct clk_hw *hw)
 {
+	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
+
+	if (!cg->registered)
+		return 0;
+
 	return mtk_get_clockgating(hw) == 0;
 }
 
 static int mtk_cg_bit_is_set(struct clk_hw *hw)
 {
+	struct mtk_clk_gate *cg = to_mtk_clk_gate(hw);
+
+	if (!cg->registered)
+		return 0;
+
 	return mtk_get_clockgating(hw) != 0;
 }
 
@@ -168,7 +179,7 @@ static struct clk_hw *mtk_clk_register_gate(struct device *dev, const char *name
 		return ERR_PTR(-ENOMEM);
 
 	init.name = name;
-	init.flags = flags | CLK_SET_RATE_PARENT;
+	init.flags = flags | CLK_SET_RATE_PARENT | CLK_OPS_PARENT_ENABLE;
 	init.parent_names = parent_name ? &parent_name : NULL;
 	init.num_parents = parent_name ? 1 : 0;
 	init.ops = ops;
@@ -178,6 +189,7 @@ static struct clk_hw *mtk_clk_register_gate(struct device *dev, const char *name
 	cg->clr_ofs = clr_ofs;
 	cg->sta_ofs = sta_ofs;
 	cg->bit = bit;
+	cg->registered = false;
 
 	cg->hw.init = &init;
 
@@ -186,6 +198,8 @@ static struct clk_hw *mtk_clk_register_gate(struct device *dev, const char *name
 		kfree(cg);
 		return ERR_PTR(ret);
 	}
+
+	cg->registered = true;
 
 	return &cg->hw;
 }

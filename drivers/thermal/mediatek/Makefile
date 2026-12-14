@@ -7,6 +7,9 @@ obj-$(CONFIG_MTK_SOC_THERMAL_LVTS)	+= soc_temp_lvts.o
 obj-$(CONFIG_MTK_PMIC_THERMAL) += pmic_temp.o
 md_cooling_all-y 		+= md_cooling.o
 md_cooling_all-$(CONFIG_DEBUG_FS) += md_cooling_debugfs.o
+obj-$(CONFIG_MTK_MD_THERMAL) += md_cooling_all.o
+
+ccflags-y += -I$(srctree)/drivers/misc/mediatek/include/mt-plat
 obj-$(CONFIG_MTK_CHARGER_THERMAL) += charger_cooling.o
 obj-$(CONFIG_MTK_BACKLIGHT_THERMAL) += backlight_cooling.o
 obj-$(CONFIG_MTK_THERMAL_TRACE) += thermal_trace.o

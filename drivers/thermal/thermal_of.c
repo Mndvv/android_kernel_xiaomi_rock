@@ -514,7 +514,11 @@ static struct thermal_zone_device *thermal_of_zone_register(struct device_node *
 	of_ops->bind = thermal_of_bind;
 	of_ops->unbind = thermal_of_unbind;
 
-	mask = GENMASK_ULL((ntrips) - 1, 0);
+	/* A zone without trip points is legal: 5.10 registered these and the
+	 * vendor DT leaves most of them bare, but GENMASK_ULL(-1, 0) here makes
+	 * the core reject the zone with -EINVAL.
+	 */
+	mask = ntrips ? GENMASK_ULL((ntrips) - 1, 0) : 0;
 
 	tz = thermal_zone_device_register_with_trips(np->name, trips, ntrips,
 						     mask, data, of_ops, &tzp,

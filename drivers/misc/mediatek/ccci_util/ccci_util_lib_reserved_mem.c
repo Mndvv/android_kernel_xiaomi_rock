@@ -75,9 +75,6 @@ int free_reserved_memory(phys_addr_t start_phys,
 				phys_addr_t end_phys)
 {
 
-	phys_addr_t pos;
-	unsigned long pages = 0;
-
 	if (end_phys <= start_phys) {
 
 		pr_notice("%s end_phys is smaller than start_phys start_phys:0x%pa end_phys:0x%pa\n"
@@ -85,14 +82,18 @@ int free_reserved_memory(phys_addr_t start_phys,
 		return -1;
 	}
 
-	for (pos = start_phys; pos < end_phys; pos += PAGE_SIZE, pages++)
-		free_reserved_page(phys_to_page(pos));
-
-	if (pages)
-		pr_info("Freeing reserved memory: %ldK from phys %llx\n",
-			pages << (PAGE_SHIFT - 10),
-			(unsigned long long)start_phys);
-
+	/*
+	 * Never hand these pages back to the buddy allocator.  LK's mblocks
+	 * (the CCCI tag area and retrieved MD memory) are reserved no-map on
+	 * this port: reserved, PageReserved, and deliberately absent from the
+	 * linear map.  free_reserved_page() on such a page pushes an unmapped
+	 * page into the buddy, and the next clear_page() on it faults --
+	 * exactly the s107/s108 panic (clear_page -> prep_new_page ->
+	 * get_page_from_freelist -> f2fs_gc).  Keeping them reserved costs a
+	 * few tens of KB; freeing them panics the kernel.
+	 */
+	pr_info("%s: keep 0x%pa-0x%pa reserved (no-map LK block)\n",
+		__func__, &start_phys, &end_phys);
 	return 0;
 }
 EXPORT_SYMBOL(free_reserved_memory);

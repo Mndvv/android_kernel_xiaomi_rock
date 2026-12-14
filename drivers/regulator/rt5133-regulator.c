@@ -13,6 +13,16 @@
 #include <linux/of.h>
 #include <linux/regmap.h>
 #include <linux/regulator/driver.h>
+#include <linux/workqueue.h>
+
+static int rt5133_diag_calls, rt5133_diag_err = -999;
+static const char *rt5133_diag_stage = "init";
+static void rt5133_diag_fn(struct work_struct *w)
+{
+	pr_emerg("BOOT_DIAG rt5133: calls=%d stage=%s err=%d\n",
+		 rt5133_diag_calls, rt5133_diag_stage, rt5133_diag_err);
+}
+static DECLARE_DELAYED_WORK(rt5133_diag_work, rt5133_diag_fn);
 #include <linux/extdev_io_class.h>
 
 #define RT5133_DRV_VERSION		"1.0.2_MTK"
@@ -499,6 +509,8 @@ static int rt5133_probe(struct i2c_client *i2c)
 	struct regulator_config config = {0};
 	int i, ret;
 
+	rt5133_diag_calls++;
+	rt5133_diag_stage = "enter";
 	dev_info(&i2c->dev, "%s start(%s)\n", __func__, RT5133_DRV_VERSION);
 	priv = devm_kzalloc(&i2c->dev, sizeof(*priv), GFP_KERNEL);
 	if (!priv)
@@ -510,6 +522,8 @@ static int rt5133_probe(struct i2c_client *i2c)
 	priv->enable_gpio = devm_gpiod_get_optional(&i2c->dev, "enable",
 						    GPIOD_OUT_HIGH);
 	if (IS_ERR(priv->enable_gpio)) {
+		rt5133_diag_stage = "gpio";
+		rt5133_diag_err = PTR_ERR(priv->enable_gpio);
 		dev_err(&i2c->dev, "Failed to request HWEN gpio\n");
 		return PTR_ERR(priv->enable_gpio);
 	}
@@ -540,6 +554,8 @@ static int rt5133_probe(struct i2c_client *i2c)
 
 	ret = rt5133_validate_vendor_info(priv);
 	if (ret) {
+		rt5133_diag_stage = "vendor";
+		rt5133_diag_err = ret;
 		dev_err(&i2c->dev, "Failed to check vendor info [%d]\n", ret);
 		return ret;
 	}
@@ -585,6 +601,8 @@ static int rt5133_probe(struct i2c_client *i2c)
 
 	i2c_set_clientdata(i2c, priv);
 
+	rt5133_diag_stage = ret ? "irq" : "ok";
+	rt5133_diag_err = ret;
 	dev_info(&i2c->dev, "%s done.\n", __func__);
 	return ret;
 }
@@ -611,7 +629,20 @@ static struct i2c_driver rt5133_driver = {
 	.probe = rt5133_probe,
 	.remove = rt5133_remove,
 };
-module_i2c_driver(rt5133_driver);
+static int __init rt5133_mod_init(void)
+{
+	schedule_delayed_work(&rt5133_diag_work, msecs_to_jiffies(6000));
+	return i2c_add_driver(&rt5133_driver);
+}
+
+static void __exit rt5133_mod_exit(void)
+{
+	cancel_delayed_work_sync(&rt5133_diag_work);
+	i2c_del_driver(&rt5133_driver);
+}
+
+module_init(rt5133_mod_init);
+module_exit(rt5133_mod_exit);
 
 MODULE_AUTHOR("Jeff Chang <jeff_chang@richtek.com>");
 MODULE_DESCRIPTION("RT5133 Regulator Driver");

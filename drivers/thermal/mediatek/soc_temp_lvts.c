@@ -1296,12 +1296,15 @@ static int of_update_lvts_data(struct lvts_data *lvts_data,
 		}
 
 		/* Get interrupt number */
-		res = platform_get_resource(pdev, IORESOURCE_IRQ, i);
-		if (!res) {
+		/* 6.6 no longer fills IORESOURCE_IRQ from the DT node, so ask
+		 * the firmware description for the interrupt directly.
+		 */
+		int irq = platform_get_irq(pdev, i);
+		if (irq < 0) {
 			dev_err(dev, "No irq resource, index %d\n", i);
-			return -EINVAL;
+			return irq;
 		}
-		domain[i].irq_num = res->start;
+		domain[i].irq_num = irq;
 
 		/* Get reset control */
 		domain[i].reset = devm_reset_control_get_by_index(dev, i);

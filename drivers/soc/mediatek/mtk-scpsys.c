@@ -1336,6 +1336,17 @@ int mtk_register_power_domains(struct platform_device *pdev,
 
 	scpsys_init_flag = false;
 
+	/* s86 bring-up: which domains are already on at kernel entry */
+	pr_err("[DISP][bringup]scpsys PWR_STATUS=0x%08x PWR_STATUS_2ND=0x%08x\n",
+	       readl(scp->base + scp->ctrl_reg.pwr_sta_offs),
+	       readl(scp->base + scp->ctrl_reg.pwr_sta2nd_offs));
+	for (i = 0; i < num; i++) {
+		if (scpsys_domain_is_on(&scp->domains[i]) > 0)
+			pr_err("[DISP][bringup]scpsys on: %s mask=0x%08x\n",
+			       scp->domains[i].genpd.name,
+			       scp->domains[i].data->sta_mask);
+	}
+
 	/*
 	 * We are not allowed to fail here since there is no way to unregister
 	 * a power domain. Once registered above we have to keep the domains

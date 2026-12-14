@@ -11,6 +11,15 @@ config COMMON_CLK_MEDIATEK
 	help
 	  MediaTek SoCs' clock support.
 
+config COMMON_CLK_MTK_DISABLE_UNUSED
+	tristate "MediaTek clock disable unused driver"
+	depends on COMMON_CLK_MEDIATEK
+	default m
+	help
+	  Say m here to build the MediaTek clk-disable-unused driver as a
+	  loadable module instead of disabling unused clocks built-in before
+	  userspace/display drivers probe.
+
 config COMMON_CLK_MEDIATEK_FHCTL
 	bool "clock driver for MediaTek FHCTL hardware control"
 	select COMMON_CLK_MEDIATEK

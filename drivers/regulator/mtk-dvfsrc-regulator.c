@@ -7,6 +7,17 @@
 #include <linux/module.h>
 #include <linux/platform_device.h>
 #include <linux/of.h>
+#include <linux/workqueue.h>
+
+static int dvfsrc_reg_diag_calls, dvfsrc_reg_diag_err = -999, dvfsrc_reg_diag_cnt;
+static const char *dvfsrc_reg_diag_stage = "init";
+static void dvfsrc_reg_diag_fn(struct work_struct *w)
+{
+	pr_emerg("BOOT_DIAG dvfsrc-reg: calls=%d stage=%s err=%d cnt=%d\n",
+		 dvfsrc_reg_diag_calls, dvfsrc_reg_diag_stage,
+		 dvfsrc_reg_diag_err, dvfsrc_reg_diag_cnt);
+}
+static DECLARE_DELAYED_WORK(dvfsrc_reg_diag_work, dvfsrc_reg_diag_fn);
 #include <linux/regulator/driver.h>
 #include <linux/regulator/of_regulator.h>
 #include <linux/soc/mediatek/mtk_dvfsrc.h>
@@ -120,6 +131,25 @@ static const struct dvfsrc_regulator_init_data regulator_mt8183_data = {
 	.regulator_info = &mt8183_regulators[0],
 };
 
+static const unsigned int mt6853_voltages[] = {
+	550000,
+	600000,
+	650000,
+	725000,
+};
+
+static struct dvfsrc_regulator mt6853_regulators[] = {
+	MT_DVFSRC_REGULAR("dvfsrc-vcore", VCORE,
+			  mt6853_voltages),
+	MT_DVFSRC_REGULAR("dvfsrc-vscp", VSCP,
+			  mt6853_voltages),
+};
+
+static const struct dvfsrc_regulator_init_data regulator_mt6853_data = {
+	.size = ARRAY_SIZE(mt6853_regulators),
+	.regulator_info = &mt6853_regulators[0],
+};
+
 static const unsigned int mt6873_voltages[] = {
 	575000,
 	600000,
@@ -150,6 +180,9 @@ static const struct of_device_id mtk_dvfsrc_regulator_match[] = {
 		.compatible = "mediatek,mt6873-dvfsrc",
 		.data = &regulator_mt6873_data,
 	}, {
+		.compatible = "mediatek,mt6789-dvfsrc",
+		.data = &regulator_mt6853_data,
+	}, {
 		/* sentinel */
 	},
 };
@@ -165,9 +198,13 @@ static int dvfsrc_vcore_regulator_probe(struct platform_device *pdev)
 	struct dvfsrc_regulator *mt_regulators;
 	int i;
 
+	dvfsrc_reg_diag_calls++;
+	dvfsrc_reg_diag_stage = "enter";
 	match = of_match_node(mtk_dvfsrc_regulator_match, dev->parent->of_node);
 
 	if (!match) {
+		dvfsrc_reg_diag_stage = "no_match";
+		dvfsrc_reg_diag_err = -ENODEV;
 		dev_err(dev, "invalid compatible string\n");
 		return -ENODEV;
 	}
@@ -181,12 +218,17 @@ static int dvfsrc_vcore_regulator_probe(struct platform_device *pdev)
 		rdev = devm_regulator_register(dev, &(mt_regulators + i)->desc,
 					       &config);
 		if (IS_ERR(rdev)) {
+			dvfsrc_reg_diag_stage = "reg_fail";
+			dvfsrc_reg_diag_err = PTR_ERR(rdev);
 			dev_err(dev, "failed to register %s\n",
 				(mt_regulators + i)->desc.name);
 			return PTR_ERR(rdev);
 		}
+		dvfsrc_reg_diag_cnt = i + 1;
 	}
 
+	dvfsrc_reg_diag_stage = "ok";
+	dvfsrc_reg_diag_err = 0;
 	return 0;
 }
 
@@ -200,12 +242,14 @@ static struct platform_driver mtk_dvfsrc_regulator_driver = {
 
 static int __init mtk_dvfsrc_regulator_init(void)
 {
+	schedule_delayed_work(&dvfsrc_reg_diag_work, msecs_to_jiffies(14000));
 	return platform_driver_register(&mtk_dvfsrc_regulator_driver);
 }
 subsys_initcall(mtk_dvfsrc_regulator_init);
 
 static void __exit mtk_dvfsrc_regulator_exit(void)
 {
+	cancel_delayed_work_sync(&dvfsrc_reg_diag_work);
 	platform_driver_unregister(&mtk_dvfsrc_regulator_driver);
 }
 module_exit(mtk_dvfsrc_regulator_exit);

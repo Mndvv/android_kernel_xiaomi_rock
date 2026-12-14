@@ -13,6 +13,19 @@
 #include <linux/platform_device.h>
 #include <linux/regmap.h>
 #include <linux/reset.h>
+#include <linux/workqueue.h>
+
+static int pwrap_diag_calls;
+static int pwrap_diag_err = -999;
+static const char *pwrap_diag_stage = "init";
+static u32 pwrap_diag_init2, pwrap_diag_wacs2, pwrap_diag_irq;
+static void pwrap_diag_fn(struct work_struct *w)
+{
+	pr_emerg("BOOT_DIAG pwrap: calls=%d stage=%s err=%d init2=0x%x wacs2=0x%x irq=%u\n",
+		 pwrap_diag_calls, pwrap_diag_stage, pwrap_diag_err,
+		 pwrap_diag_init2, pwrap_diag_wacs2, pwrap_diag_irq);
+}
+static DECLARE_DELAYED_WORK(pwrap_diag_work, pwrap_diag_fn);
 
 #define PWRAP_POLL_DELAY_US	10
 #define PWRAP_POLL_TIMEOUT_US	10000
@@ -261,6 +274,21 @@ static const u32 mt6358_regs[] = {
 	[PWRAP_RG_SPI_CON8] =		0x043e,
 	[PWRAP_RG_SPI_CON13] =		0x0448,
 	[PWRAP_SPISLV_KEY] =		0x044a,
+};
+
+static const u32 mt6366_regs[] = {
+	[PWRAP_DEW_DIO_EN] =		0x040c,
+	[PWRAP_DEW_READ_TEST] =		0x040e,
+	[PWRAP_DEW_WRITE_TEST] =	0x0410,
+	[PWRAP_DEW_CRC_EN] =		0x0414,
+	[PWRAP_DEW_CRC_VAL] =		0x0416,
+	[PWRAP_DEW_CIPHER_KEY_SEL] =	0x0418,
+	[PWRAP_DEW_CIPHER_IV_SEL] =	0x041a,
+	[PWRAP_DEW_CIPHER_EN] =		0x041c,
+	[PWRAP_DEW_CIPHER_RDY] =	0x041e,
+	[PWRAP_DEW_CIPHER_MODE] =	0x0420,
+	[PWRAP_DEW_CIPHER_SWRST] =	0x0422,
+	[PWRAP_DEW_RDDMY_NO] =		0x0424,
 };
 
 static const u32 mt6359_regs[] = {
@@ -756,6 +784,17 @@ static int mt6797_regs[] = {
 	[PWRAP_WDT_SRC_EN] =		0x100,
 	[PWRAP_DCM_EN] =		0x1CC,
 	[PWRAP_DCM_DBC_PRD] =		0x1D4,
+};
+
+static int mt6789_regs[] = {
+	[PWRAP_INIT_DONE2] =		0x0,
+	[PWRAP_TIMER_EN] =		0x3E4,
+	[PWRAP_INT_EN] =		0x450,
+	[PWRAP_WACS2_CMD] =		0x880,
+	[PWRAP_SWINF_2_WDATA_31_0] =	0x884,
+	[PWRAP_SWINF_2_RDATA_31_0] =	0x894,
+	[PWRAP_WACS2_VLDCLR] =		0x8A4,
+	[PWRAP_WACS2_RDATA] =		0x8A8,
 };
 
 static int mt6873_regs[] = {
@@ -1308,6 +1347,7 @@ enum pmic_type {
 	PMIC_MT6357,
 	PMIC_MT6358,
 	PMIC_MT6359,
+	PMIC_MT6366,
 	PMIC_MT6380,
 	PMIC_MT6397,
 };
@@ -1316,6 +1356,7 @@ enum pwrap_type {
 	PWRAP_MT2701,
 	PWRAP_MT6765,
 	PWRAP_MT6779,
+	PWRAP_MT6789,
 	PWRAP_MT6795,
 	PWRAP_MT6797,
 	PWRAP_MT6873,
@@ -1856,6 +1897,7 @@ static int pwrap_init_cipher(struct pmic_wrapper *wrp)
 	case PWRAP_MT7622:
 		pwrap_writel(wrp, 0, PWRAP_CIPHER_EN);
 		break;
+	case PWRAP_MT6789:
 	case PWRAP_MT6873:
 	case PWRAP_MT8183:
 	case PWRAP_MT8195:
@@ -2236,6 +2278,13 @@ static const struct pwrap_slv_type pmic_mt6359 = {
 	.caps = PWRAP_SLV_CAP_DUALIO,
 };
 
+static const struct pwrap_slv_type pmic_mt6366 = {
+	.dew_regs = mt6366_regs,
+	.type = PMIC_MT6366,
+	.regops = &pwrap_regops16,
+	.caps = 0,
+};
+
 static const struct pwrap_slv_type pmic_mt6380 = {
 	.dew_regs = NULL,
 	.type = PMIC_MT6380,
@@ -2258,6 +2307,7 @@ static const struct of_device_id of_slave_match_tbl[] = {
 	{ .compatible = "mediatek,mt6357", .data = &pmic_mt6357 },
 	{ .compatible = "mediatek,mt6358", .data = &pmic_mt6358 },
 	{ .compatible = "mediatek,mt6359", .data = &pmic_mt6359 },
+	{ .compatible = "mediatek,mt6366", .data = &pmic_mt6366 },
 
 	/* The MT6380 PMIC only implements a regulator, so we bind it
 	 * directly instead of using a MFD.
@@ -2302,6 +2352,19 @@ static const struct pmic_wrapper_type pwrap_mt6779 = {
 	.spi_w = PWRAP_MAN_CMD_SPI_WRITE,
 	.wdt_src = PWRAP_WDT_SRC_MASK_ALL,
 	.caps = 0,
+	.init_reg_clock = pwrap_common_init_reg_clock,
+	.init_soc_specific = NULL,
+};
+
+static const struct pmic_wrapper_type pwrap_mt6789 = {
+	.regs = mt6789_regs,
+	.type = PWRAP_MT6789,
+	.arb_en_all = 0x777f,
+	.int_en_all = 0x180000,
+	.int1_en_all = 0,
+	.spi_w = PWRAP_MAN_CMD_SPI_WRITE,
+	.wdt_src = PWRAP_WDT_SRC_MASK_ALL,
+	.caps = PWRAP_CAP_ARB,
 	.init_reg_clock = pwrap_common_init_reg_clock,
 	.init_soc_specific = NULL,
 };
@@ -2452,6 +2515,7 @@ static const struct of_device_id of_pwrap_match_tbl[] = {
 	{ .compatible = "mediatek,mt2701-pwrap", .data = &pwrap_mt2701 },
 	{ .compatible = "mediatek,mt6765-pwrap", .data = &pwrap_mt6765 },
 	{ .compatible = "mediatek,mt6779-pwrap", .data = &pwrap_mt6779 },
+	{ .compatible = "mediatek,mt6789-pwrap", .data = &pwrap_mt6789 },
 	{ .compatible = "mediatek,mt6795-pwrap", .data = &pwrap_mt6795 },
 	{ .compatible = "mediatek,mt6797-pwrap", .data = &pwrap_mt6797 },
 	{ .compatible = "mediatek,mt6873-pwrap", .data = &pwrap_mt6873 },
@@ -2475,11 +2539,16 @@ static int pwrap_probe(struct platform_device *pdev)
 	struct device_node *np = pdev->dev.of_node;
 	const struct of_device_id *of_slave_id = NULL;
 
+	pwrap_diag_calls++;
+	pwrap_diag_stage = "enter";
+
 	if (np->child)
 		of_slave_id = of_match_node(of_slave_match_tbl, np->child);
 
 	if (!of_slave_id) {
-		dev_dbg(&pdev->dev, "slave pmic should be defined in dts\n");
+		pwrap_diag_stage = "no_slave";
+		pwrap_diag_err = -EINVAL;
+		dev_err(&pdev->dev, "slave pmic should be defined in dts\n");
 		return -EINVAL;
 	}
 
@@ -2494,8 +2563,11 @@ static int pwrap_probe(struct platform_device *pdev)
 	wrp->dev = &pdev->dev;
 
 	wrp->base = devm_platform_ioremap_resource_byname(pdev, "pwrap");
-	if (IS_ERR(wrp->base))
+	if (IS_ERR(wrp->base)) {
+		pwrap_diag_stage = "ioremap";
+		pwrap_diag_err = PTR_ERR(wrp->base);
 		return PTR_ERR(wrp->base);
+	}
 
 	if (HAS_CAP(wrp->master->caps, PWRAP_CAP_RESET)) {
 		wrp->rstc = devm_reset_control_get(wrp->dev, "pwrap");
@@ -2521,22 +2593,28 @@ static int pwrap_probe(struct platform_device *pdev)
 		}
 	}
 
-	wrp->clk_spi = devm_clk_get(wrp->dev, "spi");
+	wrp->clk_spi = devm_clk_get_optional(wrp->dev, "spi");
 	if (IS_ERR(wrp->clk_spi)) {
-		dev_dbg(wrp->dev, "failed to get clock: %ld\n",
+		dev_err(wrp->dev, "failed to get spi clock: %ld\n",
 			PTR_ERR(wrp->clk_spi));
-		return PTR_ERR(wrp->clk_spi);
+		if (PTR_ERR(wrp->clk_spi) == -EPROBE_DEFER)
+			return -EPROBE_DEFER;
+		wrp->clk_spi = NULL;
 	}
 
-	wrp->clk_wrap = devm_clk_get(wrp->dev, "wrap");
+	wrp->clk_wrap = devm_clk_get_optional(wrp->dev, "wrap");
 	if (IS_ERR(wrp->clk_wrap)) {
-		dev_dbg(wrp->dev, "failed to get clock: %ld\n",
+		dev_err(wrp->dev, "failed to get wrap clock: %ld\n",
 			PTR_ERR(wrp->clk_wrap));
-		return PTR_ERR(wrp->clk_wrap);
+		if (PTR_ERR(wrp->clk_wrap) == -EPROBE_DEFER)
+			return -EPROBE_DEFER;
+		wrp->clk_wrap = NULL;
 	}
 
 	wrp->clk_sys = devm_clk_get_optional(wrp->dev, "sys");
 	if (IS_ERR(wrp->clk_sys)) {
+		pwrap_diag_stage = "clk_sys";
+		pwrap_diag_err = PTR_ERR(wrp->clk_sys);
 		return dev_err_probe(wrp->dev, PTR_ERR(wrp->clk_sys),
 				     "failed to get clock: %pe\n",
 				     wrp->clk_sys);
@@ -2544,6 +2622,8 @@ static int pwrap_probe(struct platform_device *pdev)
 
 	wrp->clk_tmr = devm_clk_get_optional(wrp->dev, "tmr");
 	if (IS_ERR(wrp->clk_tmr)) {
+		pwrap_diag_stage = "clk_tmr";
+		pwrap_diag_err = PTR_ERR(wrp->clk_tmr);
 		return dev_err_probe(wrp->dev, PTR_ERR(wrp->clk_tmr),
 				     "failed to get clock: %pe\n",
 				     wrp->clk_tmr);
@@ -2551,11 +2631,11 @@ static int pwrap_probe(struct platform_device *pdev)
 
 	ret = clk_prepare_enable(wrp->clk_spi);
 	if (ret)
-		return ret;
+		dev_err(wrp->dev, "failed to enable spi clock: %d (continuing)\n", ret);
 
 	ret = clk_prepare_enable(wrp->clk_wrap);
 	if (ret)
-		goto err_out1;
+		dev_err(wrp->dev, "failed to enable wrap clock: %d (continuing)\n", ret);
 
 	ret = clk_prepare_enable(wrp->clk_sys);
 	if (ret)
@@ -2578,7 +2658,7 @@ static int pwrap_probe(struct platform_device *pdev)
 	if (!pwrap_readl(wrp, PWRAP_INIT_DONE2)) {
 		ret = pwrap_init(wrp);
 		if (ret) {
-			dev_dbg(wrp->dev, "init failed with %d\n", ret);
+			dev_err(wrp->dev, "init failed with %d (init_done2=0x%x)\n", ret, pwrap_readl(wrp, PWRAP_INIT_DONE2));
 			goto err_out4;
 		}
 	}
@@ -2591,7 +2671,7 @@ static int pwrap_probe(struct platform_device *pdev)
 		mask_done = PWRAP_STATE_INIT_DONE0;
 
 	if (!(pwrap_readl(wrp, PWRAP_WACS2_RDATA) & mask_done)) {
-		dev_dbg(wrp->dev, "initialization isn't finished\n");
+		dev_err(wrp->dev, "initialization isn't finished (wacs2_rdata=0x%x mask=0x%x)\n", pwrap_readl(wrp, PWRAP_WACS2_RDATA), mask_done);
 		ret = -ENODEV;
 		goto err_out4;
 	}
@@ -2621,17 +2701,17 @@ static int pwrap_probe(struct platform_device *pdev)
 	if (HAS_CAP(wrp->master->caps, PWRAP_CAP_INT1_EN))
 		pwrap_writel(wrp, wrp->master->int1_en_all, PWRAP_INT1_EN);
 
-	irq = platform_get_irq(pdev, 0);
+	irq = platform_get_irq_optional(pdev, 0);
 	if (irq < 0) {
-		ret = irq;
-		goto err_out2;
+		dev_warn(wrp->dev, "failed to get pwrap irq (%d), continuing without irq\n", irq);
+		irq = 0;
+	} else {
+		ret = devm_request_irq(wrp->dev, irq, pwrap_interrupt,
+				       IRQF_TRIGGER_HIGH,
+				       "mt-pmic-pwrap", wrp);
+		if (ret)
+			goto err_out4;
 	}
-
-	ret = devm_request_irq(wrp->dev, irq, pwrap_interrupt,
-			       IRQF_TRIGGER_HIGH,
-			       "mt-pmic-pwrap", wrp);
-	if (ret)
-		goto err_out4;
 
 	wrp->regmap = devm_regmap_init(wrp->dev, NULL, wrp, wrp->slave->regops->regmap);
 	if (IS_ERR(wrp->regmap)) {
@@ -2639,13 +2719,21 @@ static int pwrap_probe(struct platform_device *pdev)
 		goto err_out2;
 	}
 
+	pwrap_diag_init2 = pwrap_readl(wrp, PWRAP_INIT_DONE2);
+	pwrap_diag_wacs2 = pwrap_readl(wrp, PWRAP_WACS2_RDATA);
+	pwrap_diag_irq = irq;
+	dev_info(wrp->dev, "pwrap ready: init_done2=0x%x wacs2_rdata=0x%x irq=%d\n", pwrap_diag_init2, pwrap_diag_wacs2, irq);
 	ret = of_platform_populate(np, NULL, NULL, wrp->dev);
 	if (ret) {
-		dev_dbg(wrp->dev, "failed to create child devices at %pOF\n",
-				np);
+		pwrap_diag_stage = "populate";
+		pwrap_diag_err = ret;
+		dev_err(wrp->dev, "failed to create child devices at %pOF: %d\n",
+				np, ret);
 		goto err_out4;
 	}
 
+	pwrap_diag_stage = "ok";
+	pwrap_diag_err = 0;
 	return 0;
 
 err_out4:
@@ -2654,11 +2742,14 @@ err_out3:
 	clk_disable_unprepare(wrp->clk_sys);
 err_out2:
 	clk_disable_unprepare(wrp->clk_wrap);
-err_out1:
 	clk_disable_unprepare(wrp->clk_spi);
 
+	pwrap_diag_stage = "err";
+	pwrap_diag_err = ret;
 	return ret;
 }
+
+
 
 static struct platform_driver pwrap_drv = {
 	.driver = {
@@ -2668,7 +2759,20 @@ static struct platform_driver pwrap_drv = {
 	.probe = pwrap_probe,
 };
 
-module_platform_driver(pwrap_drv);
+static int __init pwrap_mod_init(void)
+{
+	schedule_delayed_work(&pwrap_diag_work, msecs_to_jiffies(6000));
+	return platform_driver_register(&pwrap_drv);
+}
+
+static void __exit pwrap_mod_exit(void)
+{
+	cancel_delayed_work_sync(&pwrap_diag_work);
+	platform_driver_unregister(&pwrap_drv);
+}
+
+module_init(pwrap_mod_init);
+module_exit(pwrap_mod_exit);
 
 MODULE_AUTHOR("Flora Fu, MediaTek");
 MODULE_DESCRIPTION("MediaTek MT8135 PMIC Wrapper Driver");

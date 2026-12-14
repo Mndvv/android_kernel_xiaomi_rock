@@ -198,7 +198,7 @@ static char *kstruprdup(const char *str, gfp_t gfp)
 }
 
 
-static int mtk_battery_uevent(struct  device *dev, struct kobj_uevent_env *env)
+static int mtk_battery_uevent(const struct device *dev, struct kobj_uevent_env *env)
 {
     struct mtk_battery_core *bsy = dev_get_drvdata(dev);
     char *prop_buf;
@@ -224,7 +224,7 @@ static int mtk_battery_uevent(struct  device *dev, struct kobj_uevent_env *env)
 
        attr = &mtk_battery_attrs[bsy->desc->properties[j]];
 
-       ret = mtk_battery_show_property(dev, attr, prop_buf);
+       ret = mtk_battery_show_property((struct device *)dev, attr, prop_buf);
        if (ret == -ENODEV || ret == -ENODATA) {
            ret = 0;
            continue;

@@ -23,6 +23,7 @@ struct mtk_clk_mux {
 	const struct mtk_mux *data;
 	spinlock_t *lock;
 	bool reparent;
+	bool registered;
 };
 
 static inline struct mtk_clk_mux *to_mtk_clk_mux(struct clk_hw *hw)
@@ -74,6 +75,9 @@ static int mtk_clk_mux_is_enabled(struct clk_hw *hw)
 {
 	struct mtk_clk_mux *mux = to_mtk_clk_mux(hw);
 	u32 val;
+
+	if (!mux->registered)
+		return 0;
 
 	regmap_read(mux->regmap, mux->data->mux_ofs, &val);
 
@@ -181,6 +185,8 @@ static struct clk_hw *mtk_clk_register_mux(struct device *dev,
 		kfree(clk_mux);
 		return ERR_PTR(ret);
 	}
+
+	clk_mux->registered = true;
 
 	return &clk_mux->hw;
 }

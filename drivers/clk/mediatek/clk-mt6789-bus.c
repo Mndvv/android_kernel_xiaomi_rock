@@ -7,7 +7,17 @@
 #include <linux/clk-provider.h>
 #include <linux/module.h>
 #include <linux/of_device.h>
+#include <linux/of_platform.h>
 #include <linux/platform_device.h>
+#include <linux/workqueue.h>
+
+static int clk_bus_diag_calls, clk_bus_diag_err = -999, clk_bus_diag_pop = -999;
+static void clk_bus_diag_fn(struct work_struct *w)
+{
+	pr_emerg("BOOT_DIAG clk-mt6789-bus: calls=%d err=%d pop=%d\n",
+		 clk_bus_diag_calls, clk_bus_diag_err, clk_bus_diag_pop);
+}
+static DECLARE_DELAYED_WORK(clk_bus_diag_work, clk_bus_diag_fn);
 
 #include "clk-mtk.h"
 #include "clk-gate.h"
@@ -266,11 +276,15 @@ static int clk_mt6789_bus_grp_probe(struct platform_device *pdev)
 	pr_notice("%s: %s init begin\n", __func__, pdev->name);
 #endif
 
+	clk_bus_diag_calls++;
 	r = mtk_clk_simple_probe(pdev);
+	clk_bus_diag_err = r;
 	if (r)
 		dev_err(&pdev->dev,
 			"could not register clock provider: %s: %d\n",
 			pdev->name, r);
+	else
+		clk_bus_diag_pop = devm_of_platform_populate(&pdev->dev);
 
 #if MT_CCF_BRINGUP
 	pr_notice("%s: %s init end\n", __func__, pdev->name);
@@ -287,5 +301,16 @@ static struct platform_driver clk_mt6789_bus_drv = {
 	},
 };
 
-module_platform_driver(clk_mt6789_bus_drv);
+static int __init clk_mt6789_bus_mod_init(void)
+{
+	schedule_delayed_work(&clk_bus_diag_work, msecs_to_jiffies(12000));
+	return platform_driver_register(&clk_mt6789_bus_drv);
+}
+static void __exit clk_mt6789_bus_mod_exit(void)
+{
+	cancel_delayed_work_sync(&clk_bus_diag_work);
+	platform_driver_unregister(&clk_mt6789_bus_drv);
+}
+module_init(clk_mt6789_bus_mod_init);
+module_exit(clk_mt6789_bus_mod_exit);
 MODULE_LICENSE("GPL");

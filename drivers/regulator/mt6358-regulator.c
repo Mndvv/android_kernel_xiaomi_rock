@@ -7,6 +7,21 @@
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/platform_device.h>
+#include <linux/workqueue.h>
+
+static int mt6358_reg_diag_calls;
+static int mt6358_reg_diag_err = -999;
+static const char *mt6358_reg_diag_stage = "init";
+static u32 mt6358_reg_diag_chip;
+static int mt6358_reg_diag_cnt;
+static int mt6358_reg_diag_fail;
+static void mt6358_reg_diag_fn(struct work_struct *w)
+{
+	pr_emerg("BOOT_DIAG mt6358-reg: calls=%d stage=%s err=%d chip=0x%x cnt=%d fail=%d\n",
+		 mt6358_reg_diag_calls, mt6358_reg_diag_stage, mt6358_reg_diag_err,
+		 mt6358_reg_diag_chip, mt6358_reg_diag_cnt, mt6358_reg_diag_fail);
+}
+static DECLARE_DELAYED_WORK(mt6358_reg_diag_work, mt6358_reg_diag_fn);
 #include <linux/regmap.h>
 #include <linux/regulator/driver.h>
 #include <linux/regulator/machine.h>
@@ -686,7 +701,11 @@ static int mt6358_regulator_probe(struct platform_device *pdev)
 	struct regulator_config config = {};
 	struct regulator_dev *rdev;
 	const struct mt6358_regulator_info *mt6358_info;
-	int i, max_regulator, ret;
+	int i, max_regulator, ret, ok_cnt = 0, last_err = 0;
+
+	mt6358_reg_diag_calls++;
+	mt6358_reg_diag_stage = "enter";
+	mt6358_reg_diag_chip = mt6397 ? mt6397->chip_id : 0;
 
 	switch (mt6397->chip_id) {
 	case MT6358_CHIP_ID:
@@ -698,13 +717,19 @@ static int mt6358_regulator_probe(struct platform_device *pdev)
 		mt6358_info = mt6366_regulators;
 		break;
 	default:
+		mt6358_reg_diag_stage = "bad_chip";
+		mt6358_reg_diag_err = -EINVAL;
 		dev_err(&pdev->dev, "unsupported chip ID: %d\n", mt6397->chip_id);
 		return -EINVAL;
 	}
 
 	ret = mt6358_sync_vcn33_setting(&pdev->dev);
-	if (ret)
+	if (ret) {
+		mt6358_reg_diag_stage = "vcn33";
+		mt6358_reg_diag_err = ret;
+		dev_err(&pdev->dev, "sync_vcn33 failed: %d\n", ret);
 		return ret;
+	}
 
 	for (i = 0; i < max_regulator; i++) {
 		config.dev = &pdev->dev;
@@ -714,14 +739,32 @@ static int mt6358_regulator_probe(struct platform_device *pdev)
 					       &mt6358_info[i].desc,
 					       &config);
 		if (IS_ERR(rdev)) {
-			dev_err(&pdev->dev, "failed to register %s\n",
-				mt6358_info[i].desc.name);
-			return PTR_ERR(rdev);
+			last_err = PTR_ERR(rdev);
+			mt6358_reg_diag_fail++;
+			mt6358_reg_diag_stage = mt6358_info[i].desc.name;
+			mt6358_reg_diag_err = last_err;
+			dev_warn(&pdev->dev, "failed to register %s: %d, continuing\n",
+				 mt6358_info[i].desc.name, last_err);
+			continue;
 		}
+		ok_cnt++;
+		mt6358_reg_diag_cnt = ok_cnt;
 	}
 
+	if (!ok_cnt) {
+		mt6358_reg_diag_stage = "none";
+		mt6358_reg_diag_err = last_err ? last_err : -ENODEV;
+		return mt6358_reg_diag_err;
+	}
+
+	mt6358_reg_diag_stage = "ok";
+	mt6358_reg_diag_err = 0;
+	dev_info(&pdev->dev, "mt6358_regulator_probe ok chip=0x%x registered=%d/%d\n",
+		 mt6397->chip_id, ok_cnt, max_regulator);
 	return 0;
 }
+
+
 
 static const struct platform_device_id mt6358_platform_ids[] = {
 	{"mt6358-regulator", 0},
@@ -738,7 +781,20 @@ static struct platform_driver mt6358_regulator_driver = {
 	.id_table = mt6358_platform_ids,
 };
 
-module_platform_driver(mt6358_regulator_driver);
+static int __init mt6358_reg_mod_init(void)
+{
+	schedule_delayed_work(&mt6358_reg_diag_work, msecs_to_jiffies(6000));
+	return platform_driver_register(&mt6358_regulator_driver);
+}
+
+static void __exit mt6358_reg_mod_exit(void)
+{
+	cancel_delayed_work_sync(&mt6358_reg_diag_work);
+	platform_driver_unregister(&mt6358_regulator_driver);
+}
+
+module_init(mt6358_reg_mod_init);
+module_exit(mt6358_reg_mod_exit);
 
 MODULE_AUTHOR("Hsin-Hsiung Wang <hsin-hsiung.wang@mediatek.com>");
 MODULE_DESCRIPTION("Regulator Driver for MediaTek MT6358 PMIC");

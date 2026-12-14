@@ -72,6 +72,15 @@ config MTK_SCPSYS_PM_DOMAINS
 	  Control Processor System (SCPSYS) has several power management related
 	  tasks in the system.
 
+config MTK_SCPSYS_DISABLE_UNUSED
+	tristate "MediaTek SCPSYS disable unused power domains driver"
+	depends on MTK_SCPSYS
+	default m
+	help
+	  Say m here to build mtk-pm-domain-disable-unused as a loadable
+	  module instead of powering down domains before display/peripheral
+	  drivers probe.
+
 config MTK_MMSYS
 	tristate "MediaTek MMSYS Support"
 	default ARCH_MEDIATEK

@@ -823,7 +823,7 @@ static struct bq2589x_platform_data *bq2589x_parse_dt(struct device_node *np,
 		pr_err("Failed to read node of ti,bq2589x,usb-vlim\n");
 	}
 
-	bq->switch_sel_en_gpio = of_get_named_gpio_flags(np, "switch_sel_en_gpio", 0 , NULL);
+	bq->switch_sel_en_gpio = of_get_named_gpio(np, "switch_sel_en_gpio", 0);
 	if (bq->switch_sel_en_gpio < 0)
 		pr_err("switch_sel_en_gpio is not available\n");
 	gpio_direction_output(bq->switch_sel_en_gpio, 0);

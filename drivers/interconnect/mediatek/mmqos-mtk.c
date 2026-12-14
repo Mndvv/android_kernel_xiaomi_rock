@@ -63,7 +63,7 @@ struct mtk_mmqos {
 	struct icc_provider prov;
 	struct notifier_block nb;
 	struct list_head comm_list;
-	//struct workqueue_struct *wq;
+	struct workqueue_struct *wq;
 	u32 max_ratio;
 	u8 dual_pipe_enable;
 	bool qos_bound; /* Todo: Set qos_bound to true if necessary */
@@ -181,7 +181,6 @@ static unsigned long get_volt_by_freq(struct device *dev, unsigned long freq)
 	return ret;
 }
 
-//static void set_comm_icc_bw_handler(struct work_struct *work)
 static void set_comm_icc_bw(struct common_node *comm_node)
 {
 	struct common_port_node *comm_port_node;
@@ -248,6 +247,14 @@ static void set_comm_icc_bw(struct common_node *comm_node)
 	icc_set_bw(comm_node->icc_hrt_path, peak_bw, 0);
 }
 
+static void set_comm_icc_bw_handler(struct work_struct *work)
+{
+	struct common_node *comm_node =
+		container_of(work, struct common_node, work);
+
+	set_comm_icc_bw(comm_node);
+}
+
 static void update_hrt_bw(struct mtk_mmqos *mmqos)
 {
 	struct common_node *comm_node;
@@ -290,10 +297,10 @@ static int mtk_mmqos_set(struct icc_node *src, struct icc_node *dst)
 		if (!comm_node)
 			break;
 		if (mmqos_state & DVFSRC_ENABLE) {
-			set_comm_icc_bw(comm_node);
+			if (mmqos->wq)
+				queue_work(mmqos->wq, &comm_node->work);
 			update_hrt_bw(mmqos);
 		}
-		//queue_work(mmqos->wq, &comm_node->work);
 		break;
 	case MTK_MMQOS_NODE_COMMON_PORT:
 		comm_port_node = (struct common_port_node *)dst->data;
@@ -519,6 +526,11 @@ int mtk_mmqos_probe(struct platform_device *pdev)
 		smi_imu->larb_imu[id].dev = &larb_pdev->dev;
 		num_larbs += 1;
 	}
+	mmqos->wq = create_singlethread_workqueue("mmqos_work_queue");
+	if (!mmqos->wq) {
+		dev_notice(&pdev->dev, "work queue create fail\n");
+		return -ENOMEM;
+	}
 	INIT_LIST_HEAD(&mmqos->comm_list);
 	INIT_LIST_HEAD(&mmqos->prov.nodes);
 	mmqos->prov.set = mtk_mmqos_set;
@@ -572,7 +584,7 @@ int mtk_mmqos_probe(struct platform_device *pdev)
 				ret = -ENOMEM;
 				goto err;
 			}
-			//INIT_WORK(&comm_node->work, set_comm_icc_bw_handler);
+			INIT_WORK(&comm_node->work, set_comm_icc_bw_handler);
 			comm_node->clk = devm_clk_get(&pdev->dev,
 				mmqos_desc->comm_muxes[MASK_8(node->id)]);
 			if (IS_ERR(comm_node->clk)) {
@@ -715,14 +727,6 @@ int mtk_mmqos_probe(struct platform_device *pdev)
 		pr_notice("[mmqos] mmqos init disable: %d", mmqos_state);
 	}
 
-	/*
-	mmqos->wq = create_singlethread_workqueue("mmqos_work_queue");
-	if (!mmqos->wq) {
-		dev_notice(&pdev->dev, "work queue create fail\n");
-		ret = -ENOMEM;
-		goto err;
-	}
-	*/
 	hrt = devm_kzalloc(&pdev->dev, sizeof(*hrt), GFP_KERNEL);
 	if (!hrt) {
 		ret = -ENOMEM;
@@ -753,6 +757,8 @@ err:
 		mtk_icc_node_destroy(node->id);
 	}
 	icc_provider_deregister(&mmqos->prov);
+	if (mmqos->wq)
+		destroy_workqueue(mmqos->wq);
 	return ret;
 }
 EXPORT_SYMBOL_GPL(mtk_mmqos_probe);
@@ -768,7 +774,8 @@ int mtk_mmqos_remove(struct platform_device *pdev)
 	}
 	icc_provider_deregister(&mmqos->prov);
 	unregister_mmdvfs_notifier(&mmqos->nb);
-	//destroy_workqueue(mmqos->wq);
+	if (mmqos->wq)
+		destroy_workqueue(mmqos->wq);
 	mtk_mmqos_unregister_hrt_sysfs(&pdev->dev);
 	return 0;
 }

@@ -1259,7 +1259,22 @@ static int phy_efuse_get(struct mtk_tphy *tphy, struct mtk_phy_instance *instanc
 
 	switch (instance->type) {
 	case PHY_TYPE_USB2:
-		ret = nvmem_cell_read_variable_le_u32(dev, "intr", &instance->efuse_intr);
+		if (device_property_match_string(dev, "nvmem-cell-names",
+						 "intr_cal") >= 0) {
+			u32 mask = 0;
+
+			ret = nvmem_cell_read_variable_le_u32(dev, "intr_cal",
+							      &instance->efuse_intr);
+			if (!ret &&
+			    !device_property_read_u32(dev, "nvmem-cell-masks",
+						      &mask) && mask)
+				instance->efuse_intr =
+					(instance->efuse_intr & mask) >>
+					(ffs(mask) - 1);
+		} else {
+			ret = nvmem_cell_read_variable_le_u32(dev, "intr",
+							      &instance->efuse_intr);
+		}
 		if (ret) {
 			dev_err(dev, "fail to get u2 intr efuse, %d\n", ret);
 			break;

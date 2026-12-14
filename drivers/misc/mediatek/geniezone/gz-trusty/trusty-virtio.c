@@ -110,7 +110,7 @@ struct trusty_vdev {
 	void *config;
 	struct fw_rsc_vdev *vdev_descr;
 	uint vring_num;
-	struct trusty_vring vrings[0];
+	struct trusty_vring vrings[];
 };
 
 #define vdev_to_tvdev(vd)  container_of((vd), struct trusty_vdev, vdev)
@@ -564,8 +564,7 @@ static int trusty_virtio_add_device(struct trusty_ctx *tctx,
 	int i, ret;
 	struct trusty_vdev *tvdev;
 
-	tvdev = kzalloc(sizeof(struct trusty_vdev) +
-			vdev_descr->num_of_vrings * sizeof(struct trusty_vring),
+	tvdev = kzalloc(struct_size(tvdev, vrings, vdev_descr->num_of_vrings),
 			GFP_KERNEL);
 	if (!tvdev) {
 		dev_info(tctx->dev, "Failed to allocate VDEV\n");

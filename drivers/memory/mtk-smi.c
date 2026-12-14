@@ -148,6 +148,7 @@ struct mtk_smi {
 		void __iomem		*base;	      /* only for gen2 */
 	};
 	struct device			*smi_common_dev; /* for sub common */
+	enum mtk_smi_type		type;
 	const struct mtk_smi_common_plat *plat;
 };
 
@@ -399,6 +400,14 @@ static const struct mtk_smi_larb_gen mtk_smi_larb_mt6779 = {
 		/* DUMMY | IPU0 | IPU1 | CCU | MDLA */
 };
 
+static const struct mtk_smi_larb_gen mtk_smi_larb_mt6789 = {
+	.config_port                = mtk_smi_larb_config_port_gen2_general,
+	.larb_direct_to_common_mask = BIT(3) | BIT(5) | BIT(6) | BIT(8) |
+				      BIT(10) | BIT(11) | BIT(12) | BIT(15) |
+				      BIT(18) | BIT(19) | BIT(21) | BIT(22),
+	.flags_general              = MTK_SMI_FLAG_THRT_UPDATE | MTK_SMI_FLAG_SW_FLAG,
+};
+
 static const struct mtk_smi_larb_gen mtk_smi_larb_mt8167 = {
 	/* mt8167 do not need the port in larb */
 	.config_port = mtk_smi_larb_config_port_mt8167,
@@ -442,6 +451,7 @@ static const struct of_device_id mtk_smi_larb_of_ids[] = {
 	{.compatible = "mediatek,mt2701-smi-larb", .data = &mtk_smi_larb_mt2701},
 	{.compatible = "mediatek,mt2712-smi-larb", .data = &mtk_smi_larb_mt2712},
 	{.compatible = "mediatek,mt6779-smi-larb", .data = &mtk_smi_larb_mt6779},
+	{.compatible = "mediatek,mt6789-smi-larb", .data = &mtk_smi_larb_mt6789},
 	{.compatible = "mediatek,mt6795-smi-larb", .data = &mtk_smi_larb_mt8173},
 	{.compatible = "mediatek,mt8167-smi-larb", .data = &mtk_smi_larb_mt8167},
 	{.compatible = "mediatek,mt8173-smi-larb", .data = &mtk_smi_larb_mt8173},
@@ -651,6 +661,23 @@ static const struct mtk_smi_common_plat mtk_smi_common_gen2 = {
 	.type	  = MTK_SMI_GEN2,
 };
 
+static const struct mtk_smi_reg_pair mtk_smi_common_mt6789_init[SMI_COMMON_INIT_REGS_NR] = {
+	{SMI_L1LEN, 0xb},
+	{SMI_M4U_TH, 0xe100e10},
+	{SMI_FIFO_TH1, 0x90a090a},
+	{SMI_FIFO_TH2, 0x506090a},
+	{SMI_DCM, 0x4f1},
+	{SMI_DUMMY, 0x1},
+};
+
+static const struct mtk_smi_common_plat mtk_smi_common_mt6789 = {
+	.type     = MTK_SMI_GEN2,
+	.has_gals = true,
+	.bus_sel  = F_MMU1_LARB(1) | F_MMU1_LARB(2) | F_MMU1_LARB(4) |
+		    F_MMU1_LARB(5) | F_MMU1_LARB(7),
+	.init     = mtk_smi_common_mt6789_init,
+};
+
 static const struct mtk_smi_common_plat mtk_smi_common_mt6779 = {
 	.type	  = MTK_SMI_GEN2,
 	.has_gals = true,
@@ -725,6 +752,7 @@ static const struct of_device_id mtk_smi_common_of_ids[] = {
 	{.compatible = "mediatek,mt2701-smi-common", .data = &mtk_smi_common_gen1},
 	{.compatible = "mediatek,mt2712-smi-common", .data = &mtk_smi_common_gen2},
 	{.compatible = "mediatek,mt6779-smi-common", .data = &mtk_smi_common_mt6779},
+	{.compatible = "mediatek,mt6789-smi-common", .data = &mtk_smi_common_mt6789},
 	{.compatible = "mediatek,mt6795-smi-common", .data = &mtk_smi_common_mt6795},
 	{.compatible = "mediatek,mt8167-smi-common", .data = &mtk_smi_common_gen2},
 	{.compatible = "mediatek,mt8173-smi-common", .data = &mtk_smi_common_gen2},
@@ -744,21 +772,26 @@ static int mtk_smi_common_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	struct mtk_smi *common;
-	int ret, clk_required = MTK_SMI_COM_REQ_CLK_NR;
+	int ret, clk_required = MTK_SMI_COM_REQ_CLK_NR, clk_optional = 0;
 
 	common = devm_kzalloc(dev, sizeof(*common), GFP_KERNEL);
 	if (!common)
 		return -ENOMEM;
 	common->dev = dev;
 	common->plat = of_device_get_match_data(dev);
+	common->type = common->plat->type;
+	if (of_device_is_compatible(dev->of_node, "mediatek,smi-sub-common"))
+		common->type = MTK_SMI_GEN2_SUB_COMM;
 
 	if (common->plat->has_gals) {
-		if (common->plat->type == MTK_SMI_GEN2)
+		if (common->type == MTK_SMI_GEN2) {
 			clk_required = MTK_SMI_COM_GALS_REQ_CLK_NR;
-		else if (common->plat->type == MTK_SMI_GEN2_SUB_COMM)
+		} else if (common->type == MTK_SMI_GEN2_SUB_COMM) {
 			clk_required = MTK_SMI_SUB_COM_GALS_REQ_CLK_NR;
+			clk_optional = 1;
+		}
 	}
-	ret = mtk_smi_dts_clk_init(dev, common, mtk_smi_common_clks, clk_required, 0);
+	ret = mtk_smi_dts_clk_init(dev, common, mtk_smi_common_clks, clk_required, clk_optional);
 	if (ret)
 		return ret;
 
@@ -768,7 +801,7 @@ static int mtk_smi_common_probe(struct platform_device *pdev)
 	 * clock into emi clock domain, but for mtk smi gen2, there's no smi ao
 	 * base.
 	 */
-	if (common->plat->type == MTK_SMI_GEN1) {
+	if (common->type == MTK_SMI_GEN1) {
 		common->smi_ao_base = devm_platform_ioremap_resource(pdev, 0);
 		if (IS_ERR(common->smi_ao_base))
 			return PTR_ERR(common->smi_ao_base);
@@ -787,7 +820,8 @@ static int mtk_smi_common_probe(struct platform_device *pdev)
 	}
 
 	/* link its smi-common if this is smi-sub-common */
-	if (common->plat->type == MTK_SMI_GEN2_SUB_COMM) {
+	if (common->type == MTK_SMI_GEN2_SUB_COMM &&
+	    of_property_present(dev->of_node, "mediatek,smi")) {
 		ret = mtk_smi_device_link_common(dev, &common->smi_common_dev);
 		if (ret < 0)
 			return ret;
@@ -802,10 +836,11 @@ static void mtk_smi_common_remove(struct platform_device *pdev)
 {
 	struct mtk_smi *common = dev_get_drvdata(&pdev->dev);
 
-	if (common->plat->type == MTK_SMI_GEN2_SUB_COMM)
+	if (common->type == MTK_SMI_GEN2_SUB_COMM && common->smi_common_dev) {
 		device_link_remove(&pdev->dev, common->smi_common_dev);
+		put_device(common->smi_common_dev);
+	}
 	pm_runtime_disable(&pdev->dev);
-	put_device(common->smi_common_dev);
 }
 
 static int __maybe_unused mtk_smi_common_resume(struct device *dev)
@@ -819,7 +854,7 @@ static int __maybe_unused mtk_smi_common_resume(struct device *dev)
 	if (ret)
 		return ret;
 
-	if (common->plat->type != MTK_SMI_GEN2)
+	if (common->type != MTK_SMI_GEN2)
 		return 0;
 
 	for (i = 0; i < SMI_COMMON_INIT_REGS_NR && init && init[i].offset; i++)

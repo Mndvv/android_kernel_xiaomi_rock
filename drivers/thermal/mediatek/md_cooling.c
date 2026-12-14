@@ -38,6 +38,32 @@ static LIST_HEAD(md_cdev_list);
  * Global functions
  *==================================================
  */
+/*
+ * The MTK ccci modem driver is the only provider of this symbol and it is
+ * not loadable on 6.6 yet, so resolve it lazily: the cooling device still
+ * registers and the HAL sees it, throttle messages are dropped until the
+ * modem stack is available.
+ */
+#define CCCI_FUNC_NAME "exec_ccci_kern_func_by_md_id"
+static int (*ccci_kern_func)(int md_id, unsigned int func_id, char *buf,
+			     unsigned int len);
+
+static int md_ccci_call(int md_id, unsigned int func_id, char *buf, unsigned int len)
+{
+	int ret;
+
+	if (unlikely(!ccci_kern_func)) {
+		ccci_kern_func = (void *)symbol_get(CCCI_FUNC_NAME);
+		if (!ccci_kern_func) {
+			pr_info("%s not available, modem cooling is passive\n", CCCI_FUNC_NAME);
+			return -ENODEV;
+		}
+	}
+
+	ret = ccci_kern_func(md_id, func_id, buf, len);
+	return ret;
+}
+
 enum md_cooling_status get_md_cooling_status(void)
 {
 	enum md_cooling_status cur_status;
@@ -46,7 +72,7 @@ enum md_cooling_status get_md_cooling_status(void)
 	if (!mdc)
 		return MD_OFF;
 
-	md_state = exec_ccci_kern_func_by_md_id(0, ID_GET_MD_STATE, NULL, 0);
+	md_state = md_ccci_call(0, ID_GET_MD_STATE, NULL, 0);
 	if (md_state == MD_STATE_INVALID || md_state == MD_STATE_EXCEPTION) {
 		pr_warn("Invalid MD state(%d)!\n", md_state);
 		cur_status = MD_OFF;
@@ -64,7 +90,7 @@ int send_throttle_msg(unsigned int msg)
 	int ret;
 
 	mutex_lock(&send_tmc_msg_lock);
-	ret = exec_ccci_kern_func_by_md_id(MD_SYS1, ID_THROTTLING_CFG, (char *)&msg, 4);
+	ret = md_ccci_call(MD_SYS1, ID_THROTTLING_CFG, (char *)&msg, 4);
 	mutex_unlock(&send_tmc_msg_lock);
 
 	if (ret)
