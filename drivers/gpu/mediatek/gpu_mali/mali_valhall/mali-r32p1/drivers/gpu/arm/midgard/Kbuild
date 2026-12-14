@@ -160,7 +160,7 @@ obj-$(CONFIG_MALI_MIDGARD) += mali_kbase.o
 # LD2.0
 else ifneq ($(wildcard $(src)/platform/$(MTK_PLATFORM)),)
 obj-$(CONFIG_MALI_MIDGARD) += mali_kbase_$(MTK_PLATFORM).o
-mali_kbase_$(MTK_PLATFORM)-y := mali_kbase.o
+mali_kbase_$(MTK_PLATFORM)-y = $(mali_kbase-y)
 endif
 
 ifeq ($(CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM), y)

@@ -25,6 +25,7 @@
 #include <asm/cacheflush.h>
 #if defined(CONFIG_SYNC) || defined(CONFIG_SYNC_FILE)
 #include <mali_kbase_sync.h>
+#include "mali_kbase_fence.h"
 #endif
 #include <linux/dma-mapping.h>
 #include <uapi/gpu/arm/midgard/mali_base_kernel.h>
@@ -380,6 +381,27 @@ static void kbase_fence_debug_timeout(struct kbase_jd_atom *katom)
 }
 #endif /* CONFIG_MALI_FENCE_DEBUG */
 
+/* s140: a SOFT_FENCE_WAIT whose input fence never signals parks the atom
+ * (kbase_sync_fence_in_wait leaves it QUEUED) and, through predeps, every
+ * atom that depends on it. The generic soft-job timeout only cancels
+ * SOFT_EVENT_WAIT, so finish it here the same way the fence callback would.
+ */
+static void kbase_soft_fence_timeout_worker(struct work_struct *work)
+{
+	struct kbase_jd_atom *katom = container_of(work, struct kbase_jd_atom, work);
+	struct kbase_context *kctx = katom->kctx;
+
+	if (!kbase_fence_free_callbacks(katom))
+		return; /* fence signalled first, the callback owns completion */
+
+	kbase_fence_dep_count_set(katom, -1);
+	katom->event_code = BASE_JD_EVENT_JOB_CANCELLED;
+	kbase_finish_soft_job(katom);
+
+	if (jd_done_nolock(katom, NULL))
+		kbase_js_sched_all(kctx->kbdev);
+}
+
 void kbasep_soft_job_timeout_worker(struct timer_list *timer)
 {
 	struct kbase_context *kctx = container_of(timer, struct kbase_context,
@@ -414,11 +436,19 @@ void kbasep_soft_job_timeout_worker(struct timer_list *timer)
 			INIT_WORK(&katom->work, kbasep_soft_event_complete_job);
 			queue_work(kctx->jctx.job_done_wq, &katom->work);
 			break;
-#ifdef CONFIG_MALI_FENCE_DEBUG
 		case BASE_JD_REQ_SOFT_FENCE_WAIT:
+#ifdef CONFIG_MALI_FENCE_DEBUG
 			kbase_fence_debug_timeout(katom);
-			break;
 #endif
+			list_del(&katom->queue);
+			katom->event_code = BASE_JD_EVENT_JOB_CANCELLED;
+			INIT_WORK(&katom->work, kbase_soft_fence_timeout_worker);
+			queue_work(kctx->jctx.job_done_wq, &katom->work);
+			dev_err(kctx->kbdev->dev,
+				"[SFW] timeout ctx=%u atom=%u elapsed=%lld ms - cancelling parked fence wait\n",
+				kctx->tgid, kbase_jd_atom_id(kctx, katom),
+				(long long)elapsed_time);
+			break;
 		}
 	}
 
@@ -1670,6 +1700,19 @@ int kbase_prepare_soft_job(struct kbase_jd_atom *katom)
 							  fence.basep.fd);
 			if (ret < 0)
 				return ret;
+			{
+				struct kbase_sync_fence_info fi;
+
+				if (kbase_sync_fence_in_info_get(katom, &fi) == 0) {
+					dev_err(katom->kctx->kbdev->dev,
+						"[SFW] wait ctx=%u atom=%u fd=%d fence=%s status=%d timeline=%s driver=%s\n",
+						katom->kctx->tgid,
+						kbase_jd_atom_id(katom->kctx, katom),
+						fence.basep.fd, fi.name, fi.status,
+						((struct dma_fence *)fi.fence)->ops->get_timeline_name(fi.fence),
+						((struct dma_fence *)fi.fence)->ops->get_driver_name(fi.fence));
+				}
+			}
 
 #ifdef CONFIG_MALI_DMA_FENCE
 			/*

@@ -26,6 +26,7 @@
 #include <mali_kbase_mem_linux.h>
 #ifdef CONFIG_MALI_DEVFREQ
 #include <linux/devfreq.h>
+#include <linux/kernel_stat.h>
 #include <backend/gpu/mali_kbase_devfreq.h>
 #if IS_ENABLED(CONFIG_DEVFREQ_THERMAL)
 #include <ipa/mali_kbase_ipa_debugfs.h>
@@ -472,34 +473,37 @@ int assign_irqs(struct kbase_device *kbdev)
 		return -ENODEV;
 
 	pdev = to_platform_device(kbdev->dev);
-	/* 3 IRQ resources */
+	/* 3 IRQs; 6.6 no longer puts DT IRQs into pdev->resource */
 	for (i = 0; i < 3; i++) {
-		struct resource *irq_res;
-		int irqtag;
+		const char *irq_name = NULL;
+		int irq, irqtag;
 
-		irq_res = platform_get_resource(pdev, IORESOURCE_IRQ, i);
-		if (!irq_res) {
+		irq = platform_get_irq_optional(pdev, i);
+		if (irq < 0) {
 			dev_err(kbdev->dev, "No IRQ resource at index %d\n", i);
-			return -ENOENT;
+			return irq == -ENXIO ? -ENOENT : irq;
 		}
 
 #if IS_ENABLED(CONFIG_OF)
-		if (!strncasecmp(irq_res->name, "JOB", 4)) {
+		of_property_read_string_index(kbdev->dev->of_node,
+					      "interrupt-names", i, &irq_name);
+		if (irq_name && !strncasecmp(irq_name, "JOB", 4)) {
 			irqtag = JOB_IRQ_TAG;
-		} else if (!strncasecmp(irq_res->name, "MMU", 4)) {
+		} else if (irq_name && !strncasecmp(irq_name, "MMU", 4)) {
 			irqtag = MMU_IRQ_TAG;
-		} else if (!strncasecmp(irq_res->name, "GPU", 4)) {
+		} else if (irq_name && !strncasecmp(irq_name, "GPU", 4)) {
 			irqtag = GPU_IRQ_TAG;
 		} else {
 			dev_err(&pdev->dev, "Invalid irq res name: '%s'\n",
-				irq_res->name);
+				irq_name ? irq_name : "(null)");
 			return -EINVAL;
 		}
 #else
 		irqtag = i;
 #endif /* CONFIG_OF */
-		kbdev->irqs[irqtag].irq = irq_res->start;
-		kbdev->irqs[irqtag].flags = irq_res->flags & IRQF_TRIGGER_MASK;
+		kbdev->irqs[irqtag].irq = irq;
+		kbdev->irqs[irqtag].flags =
+			irq_get_trigger_type(irq) & IRQF_TRIGGER_MASK;
 	}
 
 	return 0;
@@ -4458,7 +4462,7 @@ int power_control_init(struct kbase_device *kbdev)
 	unsigned int i;
 #if defined(CONFIG_REGULATOR)
 	static const char *regulator_names[] = {
-		"mali", "shadercores"
+		"mali", "shadercores", NULL
 	};
 	BUILD_BUG_ON(ARRAY_SIZE(regulator_names) < BASE_MAX_NR_CLOCKS_REGULATORS);
 #endif /* CONFIG_REGULATOR */
@@ -4542,8 +4546,17 @@ int power_control_init(struct kbase_device *kbdev)
 #if ((KERNEL_VERSION(4, 10, 0) <= LINUX_VERSION_CODE) && \
 	defined(CONFIG_REGULATOR))
 	if (kbdev->nr_regulators > 0) {
+#if KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE
+		kbdev->opp_reg_token = dev_pm_opp_set_regulators(kbdev->dev,
+			regulator_names);
+#else
 		kbdev->opp_table = dev_pm_opp_set_regulators(kbdev->dev,
 			regulator_names, BASE_MAX_NR_CLOCKS_REGULATORS);
+#endif
+	} else {
+#if KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE
+		kbdev->opp_reg_token = -EINVAL;
+#endif
 	}
 #endif /* (KERNEL_VERSION(4, 10, 0) <= LINUX_VERSION_CODE */
 	err = dev_pm_opp_of_add_table(kbdev->dev);
@@ -4568,8 +4581,13 @@ void power_control_term(struct kbase_device *kbdev)
 	dev_pm_opp_of_remove_table(kbdev->dev);
 #if ((KERNEL_VERSION(4, 10, 0) <= LINUX_VERSION_CODE) && \
 	defined(CONFIG_REGULATOR))
+#if KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE
+	if (kbdev->opp_reg_token >= 0)
+		dev_pm_opp_put_regulators(kbdev->opp_reg_token);
+#else
 	if (!IS_ERR_OR_NULL(kbdev->opp_table))
 		dev_pm_opp_put_regulators(kbdev->opp_table);
+#endif
 #endif /* (KERNEL_VERSION(4, 10, 0) <= LINUX_VERSION_CODE */
 #endif /* CONFIG_PM_OPP */
 
@@ -4602,6 +4620,44 @@ static void trigger_reset(struct kbase_device *kbdev)
 	if (kbase_prepare_to_reset_gpu(kbdev, RESET_FLAGS_NONE))
 		kbase_reset_gpu(kbdev);
 	kbase_pm_context_idle(kbdev);
+}
+
+extern atomic_t kbase_wd_submits;
+extern atomic_t kbase_wd_done;
+
+static struct delayed_work kbase_wd_work;
+static struct kbase_device *kbase_wd_kbdev;
+static unsigned int kbase_wd_last_irq;
+static unsigned int kbase_wd_hits;
+
+static void kbase_wd_tick(struct work_struct *work)
+{
+	struct kbase_device *kbdev = kbase_wd_kbdev;
+	unsigned int irq, out;
+
+	if (!kbdev)
+		goto out;
+
+	irq = kstat_irqs_usr(kbdev->irqs[0].irq);
+	out = atomic_read(&kbase_wd_submits) - atomic_read(&kbase_wd_done);
+
+	if (out > 0 && irq == kbase_wd_last_irq && kbase_pm_is_active(kbdev)) {
+		kbase_wd_hits++;
+		if (kbase_wd_hits >= 2) {
+			dev_err(kbdev->dev,
+				"[WD] GPU stalled: %u atom(s) outstanding, no irq for %u ms - soft reset\n",
+				out, kbase_wd_hits * 500);
+			dev_err(kbdev->dev, "[WD] state: pm_active=%d submits=%u done=%u irq=%u\n", kbase_pm_is_active(kbdev), atomic_read(&kbase_wd_submits), atomic_read(&kbase_wd_done), irq);
+			trigger_reset(kbdev);
+			kbase_wd_hits = 0;
+			atomic_set(&kbase_wd_done, atomic_read(&kbase_wd_submits));
+		}
+	} else {
+		kbase_wd_hits = 0;
+	}
+	kbase_wd_last_irq = irq;
+out:
+	queue_delayed_work(system_wq, &kbase_wd_work, msecs_to_jiffies(500));
 }
 
 #define MAKE_QUIRK_ACCESSORS(type) \
@@ -4829,6 +4885,11 @@ int kbase_device_debugfs_init(struct kbase_device *kbdev)
 			kbdev->mali_debugfs_directory, kbdev,
 			&fops_trigger_reset);
 
+	kbase_wd_kbdev = kbdev;
+	INIT_DELAYED_WORK(&kbase_wd_work, kbase_wd_tick);
+	queue_delayed_work(system_wq, &kbase_wd_work, msecs_to_jiffies(1000));
+	dev_info(kbdev->dev, "[WD] GPU stall watchdog armed (500ms tick, reset after 1s, arm delay 1s)\n");
+
 	kbase_ktrace_debugfs_init(kbdev);
 
 #ifdef CONFIG_MALI_DEVFREQ
@@ -4857,6 +4918,7 @@ out:
 
 void kbase_device_debugfs_term(struct kbase_device *kbdev)
 {
+	cancel_delayed_work_sync(&kbase_wd_work);
 	debugfs_remove_recursive(kbdev->mali_debugfs_directory);
 }
 #endif /* CONFIG_DEBUG_FS */
@@ -5538,6 +5600,12 @@ module_exit(kbase_driver_exit);
 #endif /* CONFIG_OF */
 
 MODULE_LICENSE("GPL");
+#if KERNEL_VERSION(5, 16, 0) <= LINUX_VERSION_CODE
+MODULE_IMPORT_NS(DMA_BUF);
+#endif
+#if KERNEL_VERSION(6, 0, 0) <= LINUX_VERSION_CODE
+MODULE_IMPORT_NS(VFS_internal_I_am_really_a_filesystem_and_am_NOT_a_driver);
+#endif
 MODULE_VERSION(MALI_RELEASE_NAME " (UK version " \
 		__stringify(BASE_UK_VERSION_MAJOR) "." \
 		__stringify(BASE_UK_VERSION_MINOR) ")");

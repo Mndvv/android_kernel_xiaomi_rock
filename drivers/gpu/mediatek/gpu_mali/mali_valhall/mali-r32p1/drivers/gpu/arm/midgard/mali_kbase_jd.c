@@ -706,9 +706,13 @@ static void jd_update_jit_usage(struct kbase_jd_atom *katom)
  *
  * The caller must hold the kbase_jd_context.lock.
  */
+atomic_t kbase_wd_submits = ATOMIC_INIT(0);
+atomic_t kbase_wd_done = ATOMIC_INIT(0);
+
 bool jd_done_nolock(struct kbase_jd_atom *katom,
 		struct list_head *completed_jobs_ctx)
 {
+	atomic_inc(&kbase_wd_done);
 	struct kbase_context *kctx = katom->kctx;
 	struct list_head completed_jobs;
 	struct list_head runnable_jobs;
@@ -1231,6 +1235,22 @@ static bool jd_submit_atom(struct kbase_context *const kctx,
 	return jd_done_nolock(katom, NULL);
 }
 
+/* r32p1-01eac0 userspace (libGLES_mali) is built with
+ * CONFIG_MALI_MTK_GPU_BM_2, so the atom it submits is the 72-byte
+ * struct base_jd_atom: seq_nr first, then the base_jd_atom_v2 body, then
+ * frame_nr. This build has BM_2 off, which makes that same struct 64
+ * bytes, so the submitted layout is spelled out instead of taken from
+ * sizeof().
+ */
+struct jd_atom_bm2 {
+	u64 seq_nr;
+	struct base_jd_atom_v2 v2;
+	u32 frame_nr;
+	u32 reserved;
+};
+static_assert(sizeof(struct jd_atom_bm2) == 72);
+static_assert(offsetof(struct jd_atom_bm2, v2) == 8);
+
 int kbase_jd_submit(struct kbase_context *kctx,
 		void __user *user_addr, u32 nr_atoms, u32 stride,
 		bool uk6_atom)
@@ -1242,8 +1262,13 @@ int kbase_jd_submit(struct kbase_context *kctx,
 	struct kbase_device *kbdev;
 	u32 latest_flush;
 
+	/* MTK r32p1-01eac0 userspace (libGLES_mali) submits the 72-byte
+	 * struct jd_atom_bm2 described above, which the stock sizes do not
+	 * cover in this build.
+	 */
 	bool jd_atom_is_v2 = (stride == sizeof(struct base_jd_atom_v2) ||
 	                      stride == offsetof(struct base_jd_atom_v2, renderpass_id));
+	bool jd_atom_is_bm2 = (stride == sizeof(struct jd_atom_bm2));
 
 	/*
 	 * kbase_jd_submit isn't expected to fail and so all errors with the
@@ -1261,7 +1286,12 @@ int kbase_jd_submit(struct kbase_context *kctx,
 	if (stride != offsetof(struct base_jd_atom_v2, renderpass_id) &&
 		stride != sizeof(struct base_jd_atom_v2) &&
 		stride != offsetof(struct base_jd_atom, renderpass_id) &&
-		stride != sizeof(struct base_jd_atom)) {
+		stride != sizeof(struct base_jd_atom) &&
+		/* MTK r32p1-01eac0 userspace submits the BM_2 atom: the
+		 * 64-byte base_jd_atom grows to 72 with frame_nr, which this
+		 * build's own structs do not describe.
+		 */
+		stride != sizeof(struct jd_atom_bm2)) {
 		dev_err(kbdev->dev,
 			"Stride %u passed to job_submit isn't supported by the kernel\n",
 			stride);
@@ -1274,9 +1304,23 @@ int kbase_jd_submit(struct kbase_context *kctx,
 	for (i = 0; i < nr_atoms; i++) {
 		struct base_jd_atom user_atom;
 		struct base_jd_fragment user_jc_incr;
+		struct jd_atom_bm2 user_bm2;
 		struct kbase_jd_atom *katom;
 
-		if (unlikely(jd_atom_is_v2)) {
+		if (unlikely(jd_atom_is_bm2)) {
+			if (copy_from_user(&user_bm2, user_addr,
+					sizeof(user_bm2)) != 0) {
+				dev_dbg(kbdev->dev,
+					"Invalid atom address %p passed to job_submit\n",
+					user_addr);
+				err = -EFAULT;
+				break;
+			}
+
+			memcpy(&user_atom.jc, &user_bm2.v2,
+			       sizeof(struct base_jd_atom_v2));
+			user_atom.seq_nr = user_bm2.seq_nr;
+		} else if (unlikely(jd_atom_is_v2)) {
 			if (copy_from_user(&user_atom.jc, user_addr, sizeof(struct base_jd_atom_v2)) != 0) {
 				dev_dbg(kbdev->dev,
 					"Invalid atom address %p passed to job_submit\n",
@@ -1374,6 +1418,13 @@ while (false)
 			 * hence eventually schedule this context at some point
 			 * later.
 			 */
+			/* bring-up probe: name the atom we are waiting on, so a stuck
+			 * submission is identifiable from dmesg instead of by guesswork.
+			 */
+			dev_warn_ratelimited(kbdev->dev,
+				"PROBE101 atom_wait num=%u status=%d jc=%llx core_req=%x stride=%u\n",
+				user_atom.atom_number, katom->status,
+				(unsigned long long)katom->jc, katom->core_req, stride);
 			kbase_js_sched_all(kbdev);
 
 			if (wait_event_killable(katom->completed,
@@ -1389,6 +1440,7 @@ while (false)
 
 		need_to_try_schedule_context |= jd_submit_atom(kctx, &user_atom,
 			&user_jc_incr, katom);
+		atomic_inc(&kbase_wd_submits);
 
 		/* Register a completed job as a disjoint event when the GPU is in a disjoint state
 		 * (ie. being reset).

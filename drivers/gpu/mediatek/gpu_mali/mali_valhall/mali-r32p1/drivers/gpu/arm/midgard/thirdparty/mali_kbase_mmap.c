@@ -10,6 +10,10 @@
  */
 
 #include "linux/mman.h"
+#include <linux/version.h>
+#if KERNEL_VERSION(6, 1, 0) <= LINUX_VERSION_CODE
+#include <linux/maple_tree.h>
+#endif
 #include <mali_kbase.h>
 
 /* mali_kbase_mmap.c
@@ -129,6 +133,41 @@ static bool align_and_check(unsigned long *gap_end, unsigned long gap_start,
  *         -ENOMEM if search is unsuccessful
 */
 
+#if KERNEL_VERSION(6, 1, 0) <= LINUX_VERSION_CODE
+static unsigned long kbase_unmapped_area_topdown(struct vm_unmapped_area_info
+		*info, bool is_shader_code, bool is_same_4gb_page)
+{
+	struct mm_struct *mm = current->mm;
+	unsigned long length, low_limit, high_limit, gap_start, gap_end;
+	MA_STATE(mas, &mm->mm_mt, 0, 0);
+
+	length = info->length + info->align_mask;
+	if (length < info->length)
+		return -ENOMEM;
+
+	if (info->high_limit < length)
+		return -ENOMEM;
+	high_limit = info->high_limit;
+	low_limit = info->low_limit;
+	if (low_limit > high_limit - length)
+		return -ENOMEM;
+
+	while (high_limit > low_limit && high_limit - low_limit >= length) {
+		if (mas_empty_area_rev(&mas, low_limit, high_limit - 1, length))
+			return -ENOMEM;
+		gap_start = mas.index;
+		gap_end = min(high_limit, mas.last + 1);
+		if (align_and_check(&gap_end, gap_start, info,
+				is_shader_code, is_same_4gb_page))
+			return gap_end;
+		if (gap_start <= low_limit)
+			break;
+		high_limit = gap_start;
+		mas_reset(&mas);
+	}
+	return -ENOMEM;
+}
+#else
 static unsigned long kbase_unmapped_area_topdown(struct vm_unmapped_area_info
 		*info, bool is_shader_code, bool is_same_4gb_page)
 {
@@ -229,6 +268,8 @@ check_current:
 	return -ENOMEM;
 }
 
+
+#endif
 
 /* This function is based on Linux kernel's arch_get_unmapped_area, but
  * simplified slightly. Modifications come from the fact that some values

@@ -173,6 +173,9 @@ static void kbase_fence_wait_callback(struct dma_fence *fence,
 	struct kbase_jd_atom *katom = kcb->katom;
 	struct kbase_context *kctx = katom->kctx;
 
+	dev_err(kctx->kbdev->dev, "[SFW] signal ctx=%u atom=%u\n",
+		kctx->tgid, kbase_jd_atom_id(kctx, katom));
+
 	/* Cancel atom if fence is erroneous */
 #if (KERNEL_VERSION(4, 11, 0) <= LINUX_VERSION_CODE || \
 	 (KERNEL_VERSION(4, 10, 0) > LINUX_VERSION_CODE && \

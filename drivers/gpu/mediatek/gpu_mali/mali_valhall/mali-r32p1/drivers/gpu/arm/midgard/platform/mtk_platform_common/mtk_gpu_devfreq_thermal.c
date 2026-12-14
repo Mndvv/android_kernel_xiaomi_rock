@@ -3,6 +3,7 @@
  * Copyright (c) 2021 MediaTek Inc.
  */
 
+#include <linux/version.h>
 #include <mali_kbase.h>
 #include <platform/mtk_platform_common.h>
 #include "mtk_gpu_devfreq_thermal.h"
@@ -35,7 +36,21 @@ unsigned long mtk_common_get_dynamic_power(struct devfreq *df,
 #endif /* CONFIG_MTK_GPUFREQ_V2 */
 }
 
+#if KERNEL_VERSION(5, 11, 0) <= LINUX_VERSION_CODE
+static int mtk_common_get_real_power(struct devfreq *df, u32 *power,
+				     unsigned long freq, unsigned long voltage)
+{
+	*power = (u32)(mtk_common_get_static_power(df, voltage) +
+		       mtk_common_get_dynamic_power(df, freq, voltage));
+	return 0;
+}
+
+struct devfreq_cooling_power mtk_common_cooling_power_ops = {
+	.get_real_power = &mtk_common_get_real_power,
+};
+#else
 struct devfreq_cooling_power mtk_common_cooling_power_ops = {
 	.get_static_power = &mtk_common_get_static_power,
 	.get_dynamic_power = &mtk_common_get_dynamic_power,
 };
+#endif
