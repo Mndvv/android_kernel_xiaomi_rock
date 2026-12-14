@@ -2692,6 +2692,8 @@ static struct notifier_block kprobe_module_nb = {
 	.priority = 0
 };
 
+extern void lsbc_sram_mark(u32 stage);
+
 void kprobe_free_init_mem(void)
 {
 	void *start = (void *)(&__init_begin);
@@ -2700,18 +2702,25 @@ void kprobe_free_init_mem(void)
 	struct kprobe *p;
 	int i;
 
+	lsbc_sram_mark(26);
 	mutex_lock(&kprobe_mutex);
+	lsbc_sram_mark(27);
 
 	/* Kill all kprobes on initmem because the target code has been freed. */
 	for (i = 0; i < KPROBE_TABLE_SIZE; i++) {
 		head = &kprobe_table[i];
 		hlist_for_each_entry(p, head, hlist) {
-			if (start <= (void *)p->addr && (void *)p->addr < end)
+			if (start <= (void *)p->addr && (void *)p->addr < end) {
+				lsbc_sram_mark(28);
 				kill_kprobe(p);
+				lsbc_sram_mark(29);
+			}
 		}
 	}
 
+	lsbc_sram_mark(30);
 	mutex_unlock(&kprobe_mutex);
+	lsbc_sram_mark(31);
 }
 
 static int __init init_kprobes(void)

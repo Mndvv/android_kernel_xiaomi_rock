@@ -71,6 +71,9 @@
 #include <linux/pid_namespace.h>
 #include <linux/device/driver.h>
 #include <linux/kthread.h>
+#include <linux/kdebug.h>
+#include <linux/panic_notifier.h>
+#include <asm/sysreg.h>
 #include <linux/sched.h>
 #include <linux/sched/init.h>
 #include <linux/signal.h>
@@ -1005,6 +1008,16 @@ static int __init task_struct_vendor_size_setup(char *str)
 early_param("android_arch_task_struct_size", task_struct_vendor_size_setup);
 #endif
 
+void __init lsbc_early_sram_mark(u32 stage);
+void lsbc_init_maps(void);
+void lsbc_arm_refresh(void);
+void lsbc_sram_mark(u32 stage);
+void lsbc_sram_mark_trylock(u32 stage);
+void lsbc_publish_klog_tail(void);
+void lsbc_stash_crash(unsigned long val, u64 pc, u64 lr,
+		      u64 esr, u64 far, u64 sp, const char *tag);
+void log_store_publish_klog_early(void);
+
 asmlinkage __visible __init __no_sanitize_address __noreturn __no_stack_protector
 void start_kernel(void)
 {
@@ -1033,6 +1046,7 @@ void start_kernel(void)
 #endif
 	early_security_init();
 	setup_arch(&command_line);
+	lsbc_early_sram_mark(2);
 	setup_boot_config();
 	setup_command_line(command_line);
 	setup_nr_cpu_ids();
@@ -1044,6 +1058,15 @@ void start_kernel(void)
 	/* parameters may set static keys */
 	jump_label_init();
 	parse_early_param();
+
+	/*
+	 * LK appends maxcpus=1 after a boot it considers failed (AEE/pureason),
+	 * which leaves only CPU0 online: boot crawls, system_server misses its
+	 * watchdog deadlines and init ends up rebooting with zygote-fatal.
+	 * maxcpus was intended to bound a debug boot, not to survive bring-up.
+	 */
+	if (setup_max_cpus < nr_cpu_ids)
+		setup_max_cpus = nr_cpu_ids;
 	after_dashes = parse_args("Booting kernel",
 				  static_command_line, __start___param,
 				  __stop___param - __start___param,
@@ -1064,10 +1087,12 @@ void start_kernel(void)
 	 * initalization of page allocator
 	 */
 	setup_log_buf(0);
+	lsbc_early_sram_mark(3);
 	vfs_caches_init_early();
 	sort_main_extable();
 	trap_init();
 	mm_core_init();
+	lsbc_early_sram_mark(4);
 	poking_init();
 	ftrace_init();
 
@@ -1487,13 +1512,20 @@ static int run_init_process(const char *init_filename)
 
 	argv_init[0] = init_filename;
 	pr_info("Run %s as init process\n", init_filename);
+	lsbc_sram_mark(16);
+	pr_notice("LSBC:about to execve %s\n", init_filename);
 	pr_debug("  with arguments:\n");
 	for (p = argv_init; *p; p++)
 		pr_debug("    %s\n", *p);
 	pr_debug("  with environment:\n");
 	for (p = envp_init; *p; p++)
 		pr_debug("    %s\n", *p);
-	return kernel_execve(init_filename, argv_init, envp_init);
+	{
+		int __ret = kernel_execve(init_filename, argv_init, envp_init);
+
+		lsbc_sram_mark(17);
+		return __ret;
+	}
 }
 
 static int try_to_run_init_process(const char *init_filename)
@@ -1511,6 +1543,7 @@ static int try_to_run_init_process(const char *init_filename)
 }
 
 static noinline void __init kernel_init_freeable(void);
+void log_store_publish_klog_early(void);
 
 #if defined(CONFIG_STRICT_KERNEL_RWX) || defined(CONFIG_STRICT_MODULE_RWX)
 bool rodata_enabled __ro_after_init = true;
@@ -1568,6 +1601,89 @@ void __weak free_initmem(void)
 	free_initmem_default(POISON_FREE_INITMEM);
 }
 
+static struct timer_list lsbc_hb_timer;
+
+static int lsbc_die_mark(struct notifier_block *nb, unsigned long val,
+			 void *args)
+{
+	struct die_args *d = args;
+	u64 pc = d && d->regs ? (u64)d->regs->pc : 0ULL;
+	u64 lr = d && d->regs ? (u64)d->regs->regs[30] : 0ULL;
+	u64 sp = d && d->regs ? (u64)d->regs->sp : 0ULL;
+	u64 esr = (u64)read_sysreg(esr_el1);
+	u64 far = (u64)read_sysreg(far_el1);
+
+	lsbc_stash_crash(val, pc, lr, esr, far, sp, NULL);
+	pr_notice("LSBC:die val=%lu pc=%pS lr=%pS sp=%llx esr=%llx far=%llx\n",
+		  val, (void *)pc, (void *)lr,
+		  (unsigned long long)sp,
+		  (unsigned long long)esr,
+		  (unsigned long long)far);
+	lsbc_sram_mark_trylock(170 + (val & 0x1f));
+	return NOTIFY_DONE;
+}
+
+static struct notifier_block lsbc_die_nb = {
+	.notifier_call = lsbc_die_mark,
+	.priority = INT_MAX,
+};
+
+static int lsbc_panic_mark(struct notifier_block *nb, unsigned long val,
+			   void *args)
+{
+	const char *str = args;
+
+	lsbc_stash_crash(0x100UL | (val & 0xff), (u64)_THIS_IP_, (u64)_RET_IP_,
+			 (u64)read_sysreg(esr_el1), (u64)read_sysreg(far_el1),
+			 (u64)current_stack_pointer, str ? str : "panic");
+	pr_notice("LSBC:panic %s\n", str ? str : "?");
+	lsbc_sram_mark_trylock(180 + (val & 0x7));
+	return NOTIFY_DONE;
+}
+
+static struct notifier_block lsbc_panic_nb = {
+	.notifier_call = lsbc_panic_mark,
+	.priority = INT_MAX,
+};
+
+static bool lsbc_notifiers_armed;
+
+static void lsbc_register_early_notifiers(void)
+{
+	if (lsbc_notifiers_armed)
+		return;
+	lsbc_notifiers_armed = true;
+	register_die_notifier(&lsbc_die_nb);
+	atomic_notifier_chain_register(&panic_notifier_list, &lsbc_panic_nb);
+}
+
+static int lsbc_cpu1_beat(void *unused)
+{
+	unsigned int i = 0;
+
+	lsbc_sram_mark(143);
+	while (1) {
+		msleep(1000);
+		lsbc_sram_mark(0x90 | (i++ & 0xf));
+	}
+	return 0;
+}
+
+static void lsbc_cpu1_beat_start(void)
+{
+	struct task_struct *t = kthread_create(lsbc_cpu1_beat, NULL,
+					       "lsbc-beat1");
+	if (IS_ERR(t))
+		return;
+	wake_up_process(t);
+}
+
+static void lsbc_hb_fn(struct timer_list *t)
+{
+	lsbc_sram_mark_trylock(44);
+	mod_timer(t, jiffies + HZ / 5);
+}
+
 static int __ref kernel_init(void *unused)
 {
 	int ret;
@@ -1576,36 +1692,85 @@ static int __ref kernel_init(void *unused)
 	 * Wait until kthreadd is all set-up.
 	 */
 	wait_for_completion(&kthreadd_done);
+	lsbc_sram_mark(32);
 
 	kernel_init_freeable();
+	lsbc_sram_mark(33);
 	/* need to finish all async __init code before freeing the memory */
+	lsbc_sram_mark(34);
 	async_synchronize_full();
+	lsbc_sram_mark(20);
+	if (irqs_disabled())
+		lsbc_sram_mark(45);
+	if (need_resched())
+		lsbc_sram_mark(46);
+	timer_setup(&lsbc_hb_timer, lsbc_hb_fn, 0);
+	lsbc_cpu1_beat_start();
+	lsbc_sram_mark(25);
+	lsbc_hb_timer.expires = jiffies + HZ / 5;
+	add_timer(&lsbc_hb_timer);
+	lsbc_arm_refresh();
+	lsbc_sram_mark(26);
+	pr_notice("LSBC:hb armed @%llu ms\n", sched_clock() / 1000000ULL);
+	lsbc_sram_mark(27);
+	{
+		unsigned int w;
 
+		for (w = 0; w < 8; w++) {
+			msleep(100);
+			lsbc_sram_mark(160 + w);
+		}
+	}
+	lsbc_sram_mark(47);
+	pr_notice("LSBC:s48 pre\n");
 	system_state = SYSTEM_FREEING_INITMEM;
+	mb();
+	lsbc_sram_mark(49);
+	pr_notice("LSBC:s51 stored\n");
+	lsbc_sram_mark(48);
+	lsbc_sram_mark(22);
 	kprobe_free_init_mem();
+	lsbc_sram_mark(23);
 	ftrace_free_init_mem();
+	lsbc_sram_mark(24);
+	lsbc_sram_mark(21);
 	kgdb_free_init_mem();
+	lsbc_sram_mark(41);
 	exit_boot_config();
+	lsbc_sram_mark(42);
+	lsbc_sram_mark(35);
+	lsbc_publish_klog_tail();
 	free_initmem();
+	lsbc_sram_mark(36);
+	lsbc_publish_klog_tail();
 	mark_readonly();
+	lsbc_sram_mark(37);
+	lsbc_publish_klog_tail();
 
 	/*
 	 * Kernel mappings are now finalized - update the userspace page-table
 	 * to finalize PTI.
 	 */
 	pti_finalize();
+	lsbc_sram_mark(38);
 
 	system_state = SYSTEM_RUNNING;
 	numa_default_policy();
 
 	rcu_end_inkernel_boot();
+	lsbc_sram_mark(39);
 
 	do_sysctl_args();
+	lsbc_sram_mark(9);
+	lsbc_publish_klog_tail();
 
 	if (ramdisk_execute_command) {
+		lsbc_sram_mark(10);
 		ret = run_init_process(ramdisk_execute_command);
+		lsbc_publish_klog_tail();
 		if (!ret)
 			return 0;
+		lsbc_sram_mark(11);
 		pr_err("Failed to execute %s (error %d)\n",
 		       ramdisk_execute_command, ret);
 	}
@@ -1680,7 +1845,15 @@ static noinline void __init kernel_init_freeable(void)
 	do_pre_smp_initcalls();
 	lockup_detector_init();
 
+	/* LSBC: publish klog pointers before SMP bring-up can stall */
+	log_store_publish_klog_early();
+	lsbc_init_maps();
+	lsbc_register_early_notifiers();
+	lsbc_sram_mark(5);
+
+	lsbc_sram_mark(6);
 	smp_init();
+	lsbc_sram_mark(7);
 	sched_init_smp();
 
 	workqueue_init_topology();
@@ -1688,11 +1861,15 @@ static noinline void __init kernel_init_freeable(void)
 	page_alloc_init_late();
 
 	do_basic_setup();
+	lsbc_sram_mark(8);
 
 	kunit_run_all_tests();
+	lsbc_sram_mark(12);
 
 	wait_for_initramfs();
+	lsbc_sram_mark(13);
 	console_on_rootfs();
+	lsbc_sram_mark(14);
 
 	/*
 	 * check if there is an early userspace init.  If yes, let it do all
@@ -1702,6 +1879,7 @@ static noinline void __init kernel_init_freeable(void)
 		ramdisk_execute_command = NULL;
 		prepare_namespace();
 	}
+	lsbc_sram_mark(15);
 
 	/*
 	 * Ok, we have completed the initial bootup, and
@@ -1712,5 +1890,7 @@ static noinline void __init kernel_init_freeable(void)
 	 * and default modules
 	 */
 
+	lsbc_sram_mark(18);
 	integrity_load_keys();
+	lsbc_sram_mark(19);
 }

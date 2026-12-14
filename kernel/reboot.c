@@ -268,6 +268,10 @@ static void do_kernel_restart_prepare(void)
  */
 void kernel_restart(char *cmd)
 {
+	pr_emerg("LSBC: kernel_restart(cmd=%s) by %s[%d]\n",
+		 cmd ? cmd : "(null)", current->comm, task_pid_nr(current));
+	panic("LSBC: intercept kernel_restart(%s)", cmd ? cmd : "null");
+
 	kernel_restart_prepare(cmd);
 	do_kernel_restart_prepare();
 	migrate_to_reboot_cpu();

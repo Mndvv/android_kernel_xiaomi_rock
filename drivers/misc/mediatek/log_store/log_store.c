@@ -423,6 +423,17 @@ void store_printk_buff(void)
 }
 EXPORT_SYMBOL_GPL(store_printk_buff);
 
+/*
+ * LSBC: publish klog phys addr/size into the LK SRAM header immediately.
+ * Not __init: callable before smp_init() from kernel_init_freeable().
+ */
+void log_store_publish_klog_early(void)
+{
+	pr_notice("LSBC:early publish before smp_init\\n");
+	store_printk_buff();
+}
+EXPORT_SYMBOL_GPL(log_store_publish_klog_early);
+
 void disable_early_log(void)
 {
 	pr_notice("log_store: %s.\n", __func__);
@@ -480,14 +491,18 @@ static int __init log_store_early_init(void)
 #if IS_ENABLED(CONFIG_MTK_DRAM_LOG_STORE)
 	struct mem_desc_ls sram_ls = { 0 };
 
-	if (dt_get_log_store(&sram_ls))
+	if (dt_get_log_store(&sram_ls)) {
 		pr_info("log_store: get ok, sram addr:0x%x, size:0x%x\n",
 				sram_ls.addr, sram_ls.size);
-	else
-		pr_info("log_store: get fail\n");
+	} else {
+		sram_ls.addr = CONFIG_MTK_DRAM_LOG_STORE_ADDR;
+		sram_ls.size = CONFIG_MTK_DRAM_LOG_STORE_SIZE;
+		pr_info("log_store: DT log_store missing, fallback 0x%x@0x%x\n",
+				sram_ls.addr, sram_ls.size);
+	}
 
 	sram_header = ioremap_wc(sram_ls.addr,
-		CONFIG_MTK_DRAM_LOG_STORE_SIZE);
+		sram_ls.size ? sram_ls.size : CONFIG_MTK_DRAM_LOG_STORE_SIZE);
 	dram_curlog_header = &(sram_header->dram_curlog_header);
 #else
 	pr_notice("log_store: not Found CONFIG_MTK_DRAM_LOG_STORE!\n");
@@ -496,19 +511,16 @@ static int __init log_store_early_init(void)
 	pr_notice("log_store: sram header address 0x%p.\n",
 		sram_header);
 	if (sram_header->sig != SRAM_HEADER_SIG) {
-		pr_notice("log_store: sram header sig 0x%x.\n",
+		pr_notice("log_store: LSBC sig mismatch 0x%x, forcing continue\n",
 			sram_header->sig);
 		sram_log_store_status = BUFF_ERROR;
-		sram_header = NULL;
-		return -1;
 	}
 
 	sram_dram_buff = &(sram_header->dram_buf);
 	if (sram_dram_buff->sig != DRAM_HEADER_SIG) {
-		pr_notice("log_store: sram header DRAM sig error");
+		pr_notice("log_store: LSBC dram sig mismatch 0x%x, forcing continue\n",
+			sram_dram_buff->sig);
 		sram_log_store_status = BUFF_ERROR;
-		sram_dram_buff = NULL;
-		return -1;
 	}
 
 
@@ -530,6 +542,48 @@ static int __init log_store_early_init(void)
 
 	return 0;
 }
+
+/* ---- LSBC: dump printk buffer at every initcall level + panic ---- */
+#include <linux/panic_notifier.h>
+
+static int __init lsbc_dump(const char *level)
+{
+	pr_notice("LSBC:%s reached\n", level);
+	store_printk_buff();
+	return 0;
+}
+static int __init lsbc_core(void)    { return lsbc_dump("core"); }
+static int __init lsbc_postcore(void){ return lsbc_dump("postcore"); }
+static int __init lsbc_arch(void)    { return lsbc_dump("arch"); }
+static int __init lsbc_subsys(void)  { return lsbc_dump("subsys"); }
+static int __init lsbc_fs(void)      { return lsbc_dump("fs"); }
+static int __init lsbc_device(void)  { return lsbc_dump("device"); }
+static int __init lsbc_late(void)    { return lsbc_dump("late"); }
+
+static int lsbc_panic_cb(struct notifier_block *nb, unsigned long action, void *data)
+{
+	pr_notice("LSBC:panic action=0x%lx\n", action);
+	store_printk_buff();
+	return NOTIFY_DONE;
+}
+static struct notifier_block lsbc_panic_nb = {
+	.notifier_call = lsbc_panic_cb,
+	.priority = INT_MIN,
+};
+static int __init lsbc_panic_reg(void)
+{
+	atomic_notifier_chain_register(&panic_notifier_list, &lsbc_panic_nb);
+	pr_notice("LSBC:panic notifier registered\n");
+	return 0;
+}
+core_initcall(lsbc_core);
+postcore_initcall(lsbc_postcore);
+arch_initcall(lsbc_arch);
+subsys_initcall(lsbc_subsys);
+fs_initcall(lsbc_fs);
+device_initcall(lsbc_device);
+late_initcall(lsbc_late);
+late_initcall(lsbc_panic_reg);
 
 #ifdef MODULE
 static void __exit log_store_exit(void)

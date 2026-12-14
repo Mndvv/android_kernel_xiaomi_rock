@@ -229,6 +229,8 @@ bool earlycon_acpi_spcr_enable __initdata;
 /* early_param wrapper for setup_earlycon() */
 static int __init param_setup_earlycon(char *buf)
 {
+	return 0;
+#if 0
 	int err;
 
 	/* Just 'earlycon' is a valid param for devicetree and ACPI SPCR. */
@@ -245,6 +247,7 @@ static int __init param_setup_earlycon(char *buf)
 	if (err == -ENOENT || err == -EALREADY)
 		return 0;
 	return err;
+#endif
 }
 early_param("earlycon", param_setup_earlycon);
 
