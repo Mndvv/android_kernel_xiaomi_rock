@@ -2955,6 +2955,9 @@ static int layering_rule_start(struct drm_mtk_layering_info *disp_info_user,
 	unsigned int scn_decision_flag = 0;
 	int crtc_num, crtc_mask;
 	int disp_idx = 0;
+	static unsigned int s148_cnt;
+	bool s148_log = ((s148_cnt++ % 20) == 0);
+	int s148_in_h = 0, s148_in_t = 0, s148_hw_h = 0, s148_hw_t = 0, s148_rsz_h = 0, s148_rsz_t = 0, s148_fbdc_h = 0, s148_fbdc_t = 0, s148_ovl_h = 0, s148_ovl_t = 0;
 
 	DRM_MMP_EVENT_START(layering, (unsigned long)disp_info_user,
 			(unsigned long)dev);
@@ -3005,11 +3008,13 @@ static int layering_rule_start(struct drm_mtk_layering_info *disp_info_user,
 
 	/* 1.Pre-distribution */
 	l_rule_info->dal_enable = mtk_drm_dal_enable();
+	s148_in_h = layering_info.gles_head[0]; s148_in_t = layering_info.gles_tail[0];
 
 	if (l_rule_ops->rollback_to_gpu_by_hw_limitation)
 		ret = l_rule_ops->rollback_to_gpu_by_hw_limitation(
 			dev, &layering_info);
 
+	s148_hw_h = layering_info.gles_head[0]; s148_hw_t = layering_info.gles_tail[0];
 	scn_decision_flag = get_scn_decision_flag(&layering_info);
 	/* Check and choose the Resize Scenario */
 	if (get_layering_opt(LYE_OPT_RPO)) {
@@ -3025,6 +3030,7 @@ static int layering_rule_start(struct drm_mtk_layering_info *disp_info_user,
 			HRT_THIRD);
 	}
 
+	s148_rsz_h = layering_info.gles_head[0]; s148_rsz_t = layering_info.gles_tail[0];
 	/* Check can do MML or not */
 	if (layering_info.layer_num[HRT_PRIMARY] > 0) {
 		check_is_mml_layer(disp_idx, &layering_info,
@@ -3037,6 +3043,7 @@ static int layering_rule_start(struct drm_mtk_layering_info *disp_info_user,
 	if (l_rule_ops->fbdc_rule)
 		l_rule_ops->fbdc_rule(dev, &layering_info);
 
+	s148_fbdc_h = layering_info.gles_head[0]; s148_fbdc_t = layering_info.gles_tail[0];
 	/* Add for FBDC */
 	if (l_rule_ops->fbdc_pre_calculate)
 		l_rule_ops->fbdc_pre_calculate(&layering_info);
@@ -3058,6 +3065,7 @@ static int layering_rule_start(struct drm_mtk_layering_info *disp_info_user,
 	/* GLES adjustment and ext layer checking */
 	ret = filter_by_ovl_cnt(dev, &layering_info);
 
+	s148_ovl_h = layering_info.gles_head[0]; s148_ovl_t = layering_info.gles_tail[0];
 	/*
 	 * 2.Overlapping
 	 * Calculate overlap number of available input layers.
@@ -3106,6 +3114,9 @@ static int layering_rule_start(struct drm_mtk_layering_info *disp_info_user,
 	ret = dispatch_ovl_id(&layering_info, lyeblob_ids, dev);
 
 	check_layering_result(&layering_info);
+	if (s148_log)
+		DDPMSG("[S148] lr gles: in(%d,%d) hw(%d,%d) rsz(%d,%d) fbdc(%d,%d) ovl(%d,%d) out(%d,%d) ln=%d\n",
+			s148_in_h, s148_in_t, s148_hw_h, s148_hw_t, s148_rsz_h, s148_rsz_t, s148_fbdc_h, s148_fbdc_t, s148_ovl_h, s148_ovl_t, layering_info.gles_head[0], layering_info.gles_tail[0], layering_info.layer_num[0]);
 
 	layering_info.hrt_idx = l_rule_info->hrt_idx;
 	HRT_SET_AEE_FLAG(layering_info.hrt_num, l_rule_info->dal_enable);

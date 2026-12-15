@@ -40,6 +40,8 @@
 #include "../mml/mtk-mml.h"
 #include <soc/mediatek/smi.h>
 #include <drm/drm_fourcc.h>
+static int s148_no_afbc;
+module_param(s148_no_afbc, int, 0644);
 
 int mtk_dprec_mmp_dump_ovl_layer(struct mtk_plane_state *plane_state);
 
@@ -1801,7 +1803,9 @@ static void mtk_ovl_layer_config(struct mtk_ddp_comp *comp, unsigned int idx,
 		idx, fmt,
 		(unsigned int)state->pending.prop_val[PLANE_PROP_COMPRESS],
 		ovl->data->compr_info ? "afbc" : "none");
-	if (ovl->data->compr_info && ovl->data->compr_info->l_config) {
+	if (s148_no_afbc)
+		state->pending.prop_val[PLANE_PROP_COMPRESS] = 0;
+	if (!s148_no_afbc && ovl->data->compr_info && ovl->data->compr_info->l_config) {
 		if (ovl->data->compr_info->l_config(comp,
 			    idx, state, handle)) {
 			DDPPR_ERR("wrong fbdc input config\n");
