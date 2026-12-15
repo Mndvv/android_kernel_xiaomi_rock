@@ -1313,12 +1313,12 @@ static void __init mt_pmic_sshub_init(void)
 
 	if (dvfs.pmic_sshub_en) {
 		/* set SCP VCORE voltage */
-		if (regulator_set_voltage(reg_vcore, dvfs.opp[0].tuned_vcore,
+		if (!IS_ERR_OR_NULL(reg_vcore) && regulator_set_voltage(reg_vcore, dvfs.opp[0].tuned_vcore,
 				max_vcore) != 0)
 			pr_notice("Set wrong vcore voltage\n");
 
 		/* set SCP VSRAM voltage */
-		if (regulator_set_voltage(reg_vsram, dvfs.opp[0].vsram,
+		if (!IS_ERR_OR_NULL(reg_vsram) && regulator_set_voltage(reg_vsram, dvfs.opp[0].vsram,
 				max_vsram) != 0)
 			pr_notice("Set wrong vsram voltage\n");
 	}
@@ -1342,9 +1342,9 @@ static void __init mt_pmic_sshub_init(void)
 				&dvfs.pmic_regs->_pmrc_en);
 		}
 
-		if (regulator_enable(reg_vcore) != 0)
+		if (!IS_ERR_OR_NULL(reg_vcore) && regulator_enable(reg_vcore) != 0)
 			pr_notice("Enable vcore failed!!!\n");
-		if (regulator_enable(reg_vsram) != 0)
+		if (!IS_ERR_OR_NULL(reg_vsram) && regulator_enable(reg_vsram) != 0)
 			pr_notice("Enable vsram failed!!!\n");
 	}
 #endif
@@ -2649,6 +2649,8 @@ static int __init mt_scp_dts_init(struct platform_device *pdev)
 		if (IS_ERR(dvfsrc_vscp_power) || !dvfsrc_vscp_power) {
 			pr_notice("regulator dvfsrc-vscp is not available\n");
 			ret = PTR_ERR(dvfsrc_vscp_power);
+			if (ret == -EPROBE_DEFER)
+				goto DTS_FAILED_FREE_RES;
 			goto PASS;
 		}
 
@@ -2657,6 +2659,8 @@ static int __init mt_scp_dts_init(struct platform_device *pdev)
 		if (IS_ERR(reg_vcore) || !reg_vcore) {
 			pr_notice("regulator vcore sshub supply is not available\n");
 			ret = PTR_ERR(reg_vcore);
+			if (ret == -EPROBE_DEFER)
+				goto DTS_FAILED_FREE_RES;
 			goto PASS;
 		}
 
@@ -2664,6 +2668,8 @@ static int __init mt_scp_dts_init(struct platform_device *pdev)
 		if (IS_ERR(reg_vsram) || !reg_vsram) {
 			pr_notice("regulator vsram sshub supply is not available\n");
 			ret = PTR_ERR(reg_vsram);
+			if (ret == -EPROBE_DEFER)
+				goto DTS_FAILED_FREE_RES;
 			goto PASS;
 		}
 	}
