@@ -161,8 +161,6 @@ mtk_drm_framebuffer_create(struct drm_device *dev,
 int mtk_fb_wait(struct drm_framebuffer *fb)
 {
 	struct drm_gem_object *gem;
-	struct dma_resv *resv;
-	long ret;
 
 	if (!fb)
 		return 0;
@@ -171,17 +169,7 @@ int mtk_fb_wait(struct drm_framebuffer *fb)
 	if (!gem || !gem->dma_buf || !gem->dma_buf->resv)
 		return 0;
 
-	resv = gem->dma_buf->resv;
-	ret = dma_resv_wait_timeout(resv, false, true,
-					MAX_SCHEDULE_TIMEOUT);
-	/* MAX_SCHEDULE_TIMEOUT on success, -ERESTARTSYS if interrupted */
-	if (ret < 0) {
-		DDPAEE("%s:%d, invalid ret:%ld\n",
-			__func__, __LINE__,
-			ret);
-		return ret;
-	}
-
+	/* display wait for sync(DWFS) disabled (matches 6.12 / SM-A155F) */
 	return 0;
 }
 

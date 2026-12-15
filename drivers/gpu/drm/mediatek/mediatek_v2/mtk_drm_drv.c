@@ -298,7 +298,7 @@ static void mtk_unreference_work(struct work_struct *work)
 	spin_unlock_irqrestore(&mtk_drm->unreference.lock, flags);
 }
 
-static void mtk_atomic_schedule(struct mtk_drm_private *private,
+static void __maybe_unused mtk_atomic_schedule(struct mtk_drm_private *private,
 				struct drm_atomic_state *state)
 {
 	private->commit.state = state;
@@ -1627,10 +1627,13 @@ static int mtk_atomic_commit(struct drm_device *drm,
 	}
 
 	drm_atomic_state_get(state);
+#ifdef IF_ZERO /* use synchronous commit to avoid crtc_state/crtc race condition */
 	if (async)
 		mtk_atomic_schedule(private, state);
 	else
 		mtk_atomic_complete(private, state);
+#endif
+	mtk_atomic_complete(private, state);
 
 	mutex_nested_time_end = sched_clock();
 	mutex_nested_time_period =
@@ -4614,6 +4617,7 @@ static int mtk_drm_kms_init(struct drm_device *drm)
 	drm->mode_config.max_width = 4096;
 	drm->mode_config.max_height = 4096;
 	drm->mode_config.funcs = &mtk_drm_mode_config_funcs;
+	drm->mode_config.fb_modifiers_not_supported = false;
 
 	ret = component_bind_all(drm->dev, drm);
 	if (ret)
