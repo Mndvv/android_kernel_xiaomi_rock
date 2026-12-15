@@ -2707,7 +2707,7 @@ int scp_dvfs_feature_enable(void)
 	return g_scp_dvfs_enable;
 }
 
-static int __init mt_scp_dvfs_pdrv_probe(struct platform_device *pdev)
+static int mt_scp_dvfs_pdrv_probe(struct platform_device *pdev)
 {
 	int ret = 0;
 
