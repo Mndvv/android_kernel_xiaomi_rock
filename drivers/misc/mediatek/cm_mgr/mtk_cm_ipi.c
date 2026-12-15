@@ -77,6 +77,11 @@ void cm_ipi_init(void)
 	unsigned int ret;
 
 	_tinfo = get_scmi_tinysys_info();
+	if (!_tinfo || !_tinfo->sdev) {
+		pr_info("get scmi_tinysys_info fail\n");
+		cm_sspm_ready = -2;
+		return;
+	}
 
 	ret = of_property_read_u32(_tinfo->sdev->dev.of_node, "scmi_cm",
 			&scmi_cm_id);
