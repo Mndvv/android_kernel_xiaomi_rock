@@ -121,6 +121,11 @@ void qos_ipi_init(struct mtk_qos *qos)
 	unsigned int ret;
 
 	_tinfo = get_scmi_tinysys_info();
+	if (!_tinfo || !_tinfo->sdev) {
+		pr_info("get scmi_tinysys_info fail\n");
+		qos_sspm_ready = -2;
+		return;
+	}
 
 	ret = of_property_read_u32(_tinfo->sdev->dev.of_node, "scmi_qos",
 			&scmi_qos_id);
